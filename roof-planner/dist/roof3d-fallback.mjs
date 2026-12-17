@@ -2,7 +2,8 @@ import {getPanelProfile} from './panel-catalog.mjs';
 import {panelSection,roofPanelSurface,wallPanelSurface,triangulatePanelFace} from './panel-surfaces.mjs';
 import {FT,planeData,project} from './geometry.mjs';
 import {wallPanelLayout} from './wall-panels.mjs';
-import {wallPoint,wallPanelSeams} from './walls.mjs';
+import {wallPoint,wallPanelSeams,wallCellCorners,openingCorners} from './walls.mjs';
+import {porchPostSides} from './porch-posts.mjs';
 import {roofTrimLayout} from './roof-trim.mjs';
 
 // Compatibility preview for browsers where WebGL is disabled. It deliberately
@@ -11,13 +12,16 @@ import {roofTrimLayout} from './roof-trim.mjs';
 export function createViewer(host){
  const homeAngle=Math.PI+.58,homeTilt=.46;
  let state,summary,showPanels,drag,down,moved=false,focusMode=false,anchor=null,view={target:{x:0,y:0,z:0},radius:40,theta:homeAngle,phi:.9,zoom:1,tilt:homeTilt};
- const projected=(x,y,z)=>{const c=Math.cos(view.theta),s=Math.sin(view.theta),rx=x*c-z*s,depth=x*s+z*c;return {x:rx,y:-depth*view.tilt-y,depth}};
+ const projected=(x,y,z)=>{const c=Math.cos(view.theta),s=Math.sin(view.theta),rx=z*s-x*c,depth=x*s+z*c;return {x:rx,y:-depth*view.tilt-y,depth}};
  const point=(x,y,z)=>{const p=projected(x,y,z);return [p.x,p.y]};
  const make=(tag,attrs={},text='')=>{const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,value]of Object.entries(attrs))node.setAttribute(key,value);node.textContent=text;return node};
  let cached=null;
  function geometry(){
   if(cached)return cached;
-  const faces=summary.rows.map(row=>({row,data:planeData(row.face,state.origin)}));
+  const faces=summary.rows.map(row=>{
+   const data=planeData(row.face,state.origin);
+   return {row,data,postSides:porchPostSides(row.face,data)};
+  });
   const walls=wallPanelLayout(state),winding=new Map();
   const parts=state.building?.parts||(state.building?.footprint?[state.building]:[]);
   for(const [index,part] of parts.entries()){
@@ -110,12 +114,18 @@ export function createViewer(host){
    }
   }
   const wallLayout=model.walls;
+  const upperRoofs=new Set();
+  if (faces.some(({row})=>row.face.independent)) {
+   for (const part of state.building?.parts||[]) {
+    if (part.roofFaceIds?.length===1) upperRoofs.add(part.roofFaceIds[0]);
+   }
+  }
   for(const row of wallLayout.rows){
    const heightFeet=row.cells.length?row.cells.reduce((v,c)=>Math.max(v,c.topLeft,c.topRight),0):row.height;
    const z=depth((row.a.x+row.b.x)/2,heightFeet*FT/2,-(row.a.y+row.b.y)/2);
    jobs.push({depth:z,draw:()=>{
    function drawCell(cell,panel){
-    const corners=[[cell.left,cell.bottom],[cell.right,cell.bottom],[cell.right,cell.topRight],[cell.left,cell.topLeft]];
+    const corners=wallCellCorners(cell);
     const points=corners.map(([x,z])=>{const p=wallPoint(row,x,z);return screen(point(p.x,p.y,p.z))});
     const attrs={'data-wall-cell':'true','data-wall-id':row.id,points:points.join(' '),fill:wallLayout.settings.show?wallLayout.settings.color:'#6f8f9a'};
     if(panel)attrs['data-strip-center']=String((panel.startFeet+panel.endFeet)/2);
@@ -131,13 +141,32 @@ export function createViewer(host){
     }
    }else{for(const cell of row.cells)drawCell(cell,null);}
 
-   for(const o of row.openings){const corners=[[o.offset,o.sill],[o.offset+o.width,o.sill],[o.offset+o.width,o.sill+o.height],[o.offset,o.sill+o.height],[o.offset,o.sill]].map(([x,z])=>{const p=wallPoint(row,x,z);return screen(point(p.x,p.y,p.z))});svg.append(make('polyline',{'data-opening':o.kind,'pointer-events':'none',points:corners.join(' '),fill:'none',stroke:o.kind==='Window'?'#78d6ed':'#edc383','stroke-width':2}))}
+   for(const opening of row.openings){
+    const corners=openingCorners(opening);
+    const points=[...corners,corners[0]].map(([x,z])=>{
+     const p=wallPoint(row,x,z);
+     return screen(point(p.x,p.y,p.z));
+    });
+    svg.append(make('polyline',{'data-opening':opening.kind,'pointer-events':'none',points:points.join(' '),fill:'none',stroke:opening.kind==='Window'?'#78d6ed':'#edc383','stroke-width':2}));
+   }
    drawTrim(model.wallTrim.get(row.id));
   }});}
-  for(const {row,data} of faces){
+  for(const {row,data,postSides} of faces){
    const shape=data.points.map(p=>projected(p.x,data.height(p),-p.y));
    const z=data.points.reduce((sum,p)=>sum+depth(p.x,data.height(p),-p.y),0)/Math.max(1,data.points.length);
-   jobs.push({depth:z,draw:()=>{svg.append(make('polygon',{points:shape.map(p=>screen([p.x,p.y])).join(' '),'data-roof-id':row.face.id,fill:state.settings.color,stroke:'#d5f2ff','stroke-width':2}));const angle=row.face.bearing*Math.PI/180;
+   for(const side of postSides){
+    const [a,b]=side;
+    const sideDepth=side.reduce((sum,p)=>sum+depth(p.x,p.z,-p.y),0)/4;
+    // The porch roof occludes any part of its supports seen from above.
+    const fill=Math.abs(b.x-a.x)>Math.abs(b.y-a.y)?'#b2c8d4':'#728f9f';
+    jobs.push({depth:Math.max(z,sideDepth),draw:()=>{
+     svg.append(make('polygon',{'data-porch-post':row.face.id,'pointer-events':'none',
+      points:side.map(p=>screen(point(p.x,p.z,-p.y))).join(' '),fill}));
+    }});
+   }
+   // From above the roof pitch, the upper overhang hides everything below it.
+   const upper=upperRoofs.has(row.face.id) && view.tilt>row.face.pitch/12;
+   jobs.push({depth:upper ? -Infinity : z,draw:()=>{svg.append(make('polygon',{points:shape.map(p=>screen([p.x,p.y])).join(' '),'data-roof-id':row.face.id,fill:state.settings.color,stroke:'#d5f2ff','stroke-width':2}));const angle=row.face.bearing*Math.PI/180;
    const formed=showPanels&&row.panels.length&&drawMesh(row,model.roof,state.settings.color,state.settings.width,Math.cos(angle),Math.sin(angle),section=>roofPanelSurface(row,section,state.settings.width,triangulatePanelFace(row.uv)),Math.sin(angle),-row.face.pitch/12,-Math.cos(angle));
    if(showPanels&&!formed)for(const panel of row.panels)svg.append(make('polyline',{points:[...panel.polygon,panel.polygon[0]].map(p=>screen(point(p.x,data.height(p)+.03,-p.y))).join(' '),fill:'none',stroke:'#c5e3e9','stroke-width':.8,'pointer-events':'none'}));
    drawTrim(model.roofTrim.get(row.face.id));}
@@ -161,7 +190,7 @@ export function createViewer(host){
     }else{
      const id=event.target.closest('[data-roof-id]')?.getAttribute('data-roof-id'),item=faces.find(x=>x.row.face.id===id);
      if(!item)return;
-     const c=Math.cos(view.theta),s=Math.sin(view.theta),base={x:projectedX*c,y:projectedX*s};
+     const c=Math.cos(view.theta),s=Math.sin(view.theta),base={x:-projectedX*c,y:-projectedX*s};
      const one={x:base.x+s,y:base.y-c};
      const h=item.data.height(base),rise=item.data.height(one)-h;
      const depth=(-projectedY-h)/(view.tilt+rise);
@@ -181,7 +210,7 @@ export function createViewer(host){
  if(typeof ResizeObserver==='function'){
   new ResizeObserver(()=>{if(state&&!host.hidden)redraw();}).observe(host);
  }
- host.style.touchAction='none';host.addEventListener('pointerdown',event=>{drag={x:event.clientX,y:event.clientY};down={...drag};moved=false});host.addEventListener('pointermove',event=>{if(!drag||!state)return;if(!moved&&Math.hypot(event.clientX-down.x,event.clientY-down.y)<6)return;moved=true;view.theta+=(event.clientX-drag.x)*.012;view.tilt=Math.max(.08,Math.min(.7,view.tilt+(event.clientY-drag.y)*.002));drag={x:event.clientX,y:event.clientY};redraw()});host.addEventListener('pointerup',()=>drag=null);host.addEventListener('pointercancel',()=>drag=null);host.addEventListener('wheel',event=>{if(!state)return;event.preventDefault();zoomBy(Math.exp(event.deltaY*.001))},{passive:false});
+ host.style.touchAction='none';host.addEventListener('pointerdown',event=>{drag={x:event.clientX,y:event.clientY};down={...drag};moved=false});host.addEventListener('pointermove',event=>{if(!drag||!state)return;if(!moved&&Math.hypot(event.clientX-down.x,event.clientY-down.y)<6)return;moved=true;view.theta-=(event.clientX-drag.x)*.012;view.tilt=Math.max(.08,Math.min(.7,view.tilt+(event.clientY-drag.y)*.002));drag={x:event.clientX,y:event.clientY};redraw()});host.addEventListener('pointerup',()=>drag=null);host.addEventListener('pointercancel',()=>drag=null);host.addEventListener('wheel',event=>{if(!state)return;event.preventDefault();zoomBy(Math.exp(event.deltaY*.001))},{passive:false});
  function setFocus(on){focusMode=Boolean(on);host.style.cursor=focusMode?'crosshair':'';}
  function resetCamera(){if(state){view.theta=homeAngle;view.tilt=homeTilt;redraw(true);}}
  function zoomBy(factor){if(!state)return;view.zoom=Math.max(.45,Math.min(80,view.zoom/factor));redraw();}

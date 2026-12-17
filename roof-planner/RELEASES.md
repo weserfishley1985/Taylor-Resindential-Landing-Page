@@ -1,5 +1,15 @@
 # Release record
 
+## Reviewed shed roofs and sloping windows — December 17, 2026
+
+R3 candidate, project format 11. Rollback checkpoint `c84a65f4bb6a0a77ebfe8c7a0fd2fd7a7733d528` contains format 10. Restore its roof-planner subtree together. Keep original project files when moving between builds. Versions 2–10 still open in this build.
+
+The original PDF unlocks the reviewed layout locally. Changed files take the ordinary review path. The review supplies the overhang, lower roof footprints, heights, pitch directions, post positions, openings and sheet references. Lower planes can overlap the main roof in plan because they occupy separate levels. They contribute their full panel runs and keep independent edges. Only the upper roof controls the wall tops. Posts are visual references. Tapered windows use separate jamb heights for wall areas, panel geometry and cuts. Their casing requires separate measurement.
+
+PASS on the local candidate — module syntax, 22 Node suites, original and renamed PDF import, changed-byte rejection of the stored review, keyboard confirmation, desktop WebGL and narrow SVG compatibility views, undo, wall cut sheets, JSON save and reopen, roof CSV and SVG contents. The local copy with a bundled reader displayed the drawing sheets. The standalone build also built the reviewed model with the remote reader unavailable.
+
+NOT VERIFIED — public deployment, hosted PDF reader and field fit. Check the scaled opening positions, roof datums, trim and manufacturing limits before fabrication. As with other drawing imports, map position is the placement reference only.
+
 ## Building trim — November 25, 2026
 
 Project format 10, R3. Previous format 9 projects keep their eave/fascia settings. New selections cover opening casing, ridge caps and rake flashing. Ridge cap wings follow and clip to each pitched face, with one measured cap run per shared ridge segment. Window casing has four members, and each door or garage door has three. Full-width heads and window sills butt across the jambs. Incompatible ridges and casing that lacks clearance are excluded and identified for review. Material quantities include linear footage and stock pieces rounded up per run. Existing quote rates continue to use classified roof-edge footage. Actual laps, hems, end treatments and field fit require verification.

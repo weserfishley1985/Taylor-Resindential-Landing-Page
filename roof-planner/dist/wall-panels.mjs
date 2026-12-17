@@ -1,4 +1,4 @@
-import {wallCells,getWalls,wallBlankHeight,validateOpening} from './walls.mjs';
+import {wallCells,getWalls,wallBlankHeight,validateOpening,openingHeadAt,openingRoofCrossings} from './walls.mjs';
 import {standardizePanelLengths,measuredPanelInches} from './panel-lengths.mjs';
 export const wallPanelDefaults={show:false,width:36,maxLength:20,allowance:0,color:'#82949e'};
 const INCH_TOLERANCE=1e-6;
@@ -19,12 +19,14 @@ function topProfile(wall,start,end){
  return points;
 }
 
-// Clip one rectangular opening to a strip and its installed roof line.
+// Clip one opening to a strip and its installed roof line.
 // An edited slope can cross the opening's head or sill between roof vertices.
 function openingCuts(opening,start,installedWidthInches,profile){
  const left=Math.max(0,(opening.offset-start)*12),right=Math.min(installedWidthInches,(opening.offset+opening.width-start)*12);
- const sill=Math.max(0,opening.sill*12),head=(opening.sill+opening.height)*12;
- if(right-left<=INCH_TOLERANCE||head-sill<=INCH_TOLERANCE)return [];
+ const sill=Math.max(0,opening.sill*12);
+ const station=x=>start+x/12;
+ const head=x=>openingHeadAt(opening,station(x))*12;
+ if(right-left<=INCH_TOLERANCE||Math.max(head(left),head(right))-sill<=INCH_TOLERANCE)return [];
  const pieces=[];
  let piece=null;
  for(let i=1;i<profile.length;i++){
@@ -34,21 +36,22 @@ function openingCuts(opening,start,installedWidthInches,profile){
   if(hi-lo<=INCH_TOLERANCE)continue;
   const slope=(b.y-a.y)/(b.x-a.x),z=x=>a.y+(x-a.x)*slope;
   const xs=[lo,hi];
-  if(Math.abs(slope)>1e-12)for(const level of [sill,head]){
-   const x=a.x+(level-a.y)/slope;
+  for(const crossing of openingRoofCrossings(opening,station(lo),station(hi),z(lo)/12,z(hi)/12)){
+   const x=(crossing-start)*12;
    if(x>lo+INCH_TOLERANCE&&x<hi-INCH_TOLERANCE)xs.push(x);
   }
   xs.sort((u,v)=>u-v);
   for(let k=1;k<xs.length;k++){
    const x0=xs[k-1],x1=xs[k],z0=z(x0),z1=z(x1);
    if((z0+z1)/2<=sill+INCH_TOLERANCE){piece=null;continue}
-   const h0=Math.max(sill,Math.min(z0,head)),h1=Math.max(sill,Math.min(z1,head));
+   const head0=head(x0),head1=head(x1);
+   const h0=Math.max(sill,Math.min(z0,head0)),h1=Math.max(sill,Math.min(z1,head1));
    const last=piece?.top.at(-1);
    if(!last||Math.abs(last.x-x0)>INCH_TOLERANCE||Math.abs(last.y-h0)>INCH_TOLERANCE||h0<=sill+INCH_TOLERANCE){
     piece={top:[],touchesRoof:false};pieces.push(piece);
    }
    addPoint(piece.top,x0,h0);addPoint(piece.top,x1,h1);
-   if(Math.min(z0,z1)<=head+INCH_TOLERANCE)piece.touchesRoof=true;
+   if(Math.min(z0-head0,z1-head1)<=INCH_TOLERANCE)piece.touchesRoof=true;
   }
  }
  return pieces.map(({top,touchesRoof})=>{
@@ -62,6 +65,7 @@ function openingCuts(opening,start,installedWidthInches,profile){
   for(let i=top.length-1;i>=0;i--)addPoint(points,top[i].x,top[i].y);
   if(points.length>1&&Math.abs(points.at(-1).x-x)<=INCH_TOLERANCE&&Math.abs(points.at(-1).y-sill)<=INCH_TOLERANCE)points.pop();
   return {openingId:opening.id,kind:opening.kind,cutType:edges.length?'notch':'cutout',edges,
+   headLeftInches:top[0].y,headRightInches:top.at(-1).y,
    xInches:x,yInches:sill,widthInches:right-x,heightInches:Math.max(...top.map(p=>p.y))-sill,points};
  });
 }

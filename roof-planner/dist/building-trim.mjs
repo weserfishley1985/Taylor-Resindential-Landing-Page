@@ -1,10 +1,9 @@
-import {FT, area, clipX, distance, planeData} from './geometry.mjs';
+import {roofEdgeKey, FT, area, clipX, distance, planeData} from './geometry.mjs';
 import {getWalls, validateOpening} from './walls.mjs';
 import {getPanelProfile} from './panel-catalog.mjs';
 import {panelSection, triangulatePanelFace} from './panel-surfaces.mjs';
 
 const inch=FT/12;
-const vertexKey=p=>p.lat.toFixed(7)+','+p.lng.toFixed(7);
 const swap=p=>({x:p.y,y:p.x});
 const range=(poly,lo,hi)=>clipX(clipX(poly,lo,true),hi,false);
 function panelLift(settings,surface){
@@ -54,7 +53,7 @@ function addCaps(state,settings,parts,warnings){
  for(const face of state.faces){
   const data=planeData(face,state.origin);
   face.points.forEach((p,index)=>{
-   const key=[vertexKey(p),vertexKey(face.points[(index+1)%face.points.length])].sort().join('|');
+   const key=roofEdgeKey(p,face.points[(index+1)%face.points.length],face);
    if(!seams.has(key))seams.set(key,[]);
    seams.get(key).push({face,index,data,type:face.edges[index]});
   });
@@ -90,9 +89,13 @@ function addCasing(state,settings,parts,warnings){
   const len=wall.widthFeet*FT,ux=(wall.b.x-wall.a.x)/len,uy=(wall.b.y-wall.a.y)/len,sign=orientation.get(wall.id)||1;
   const point=(station,height)=>({x:wall.a.x+ux*station*FT+sign*uy*clearance,y:wall.a.y+uy*station*FT-sign*ux*clearance,z:height*FT});
   const frames=wall.openings.map(o=>({wallId:wall.id,offset:o.offset-casing,width:o.width+2*casing,
-   sill:o.sill-(o.kind==='Window'?casing:0),height:o.height+casing*(o.kind==='Window'?2:1)}));
+   sill:o.sill-(o.kind==='Window'?casing:0),height:Math.max(o.height,o.endHeight??o.height)+casing*(o.kind==='Window'?2:1)}));
   wall.openings.forEach((o,i)=>{
    const name=wall.name+' / '+o.kind+' at '+Number(o.offset.toFixed(2))+' ft';
+   if (o.endHeight !== undefined && o.endHeight !== o.height) {
+    warnings.push(name+' has a sloping head. Measure casing separately for this opening.');
+    return;
+   }
    try{validateOpening(wall,frames[i],frames.filter((_,j)=>i!==j));}
    catch{warnings.push(name+' needs more casing clearance to the wall boundary or an adjoining opening.');return;}
    const left=o.offset,right=left+o.width,bottom=o.sill,top=bottom+o.height;
