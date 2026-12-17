@@ -106,6 +106,15 @@ export function recognizePlan(pages) {
     const lines=page.lines.map(line=>({...line,text:normalize(line.text)})).filter(line=>line.text);
     if (!lines.length) { notes.push('Sheet '+page.number+' has no readable text layer. Use the sheet preview to review its dimensions and openings.'); continue; }
     const evidence=text=>'Sheet '+page.number+' · '+text.slice(0,150);
+    // CAD roof plans often place bare pitch ratios inside the drainage arrows.
+    // Keep mixed pitches ambiguous. Never infer a shed or a ridge from a ratio.
+    if (lines.some(line=>/^roof (?:framing )?plan$/i.test(line.text))) {
+      const ratios = lines.map(line=>/^(\d+(?:\.\d+)?)\s*[:/]\s*12$/.exec(line.text)).filter(Boolean);
+      if (ratios.length>=2) for (const match of ratios) {
+        const rise = Number(match[1]);
+        if (rise<=24) offer('pitch',rise,evidence(match[0]+' roof slope arrows'));
+      }
+    }
     const sheetElevations=[];
     for (const {text,x,y} of lines) {
       for (const match of text.matchAll(elevations)) {

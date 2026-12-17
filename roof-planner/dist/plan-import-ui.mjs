@@ -50,6 +50,8 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
   file.accept='.pdf,image/png,image/jpeg,image/webp';
   source.append(el('p','Choose a PDF, PNG, JPEG or WebP. The drawing is read in your browser. PDF reading requires an internet connection for the reader software.','pi-help'));
   const status=el('p',undefined,'pi-status');status.setAttribute('role','status');source.append(status);
+  const localDrawing=el('a','View the original PDF','pi-ref');
+  localDrawing.target='_blank';localDrawing.rel='noopener noreferrer';source.append(localDrawing);
   let savedExample=null;
   const openExample=button('Open saved 3D model',async()=>{
     if(!savedExample)return;
@@ -90,16 +92,27 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     ridge:field(measurements,'Gable ridge direction','text',[['EW','East–west'],['NS','North–south']]),
     downslope:field(measurements,'Single-slope direction','text',sides)
   };
+  const layoutBox=el('section',undefined,'pi-layout');
+  const layoutLabel=el('label',undefined,'pi-check'), includeLayout=el('input');
+  includeLayout.type='checkbox';
+  const layoutTitle=el('strong'), roofDetails=el('details'), roofList=el('ul');
+  layoutLabel.append(includeLayout,layoutTitle);
+  roofDetails.append(el('summary','Roof dimensions and heights'),roofList);
+  layoutBox.append(layoutLabel,roofDetails);
+  review.append(layoutBox);
+  let shedLayout=null;
   const destination=field(review,'Project destination','text',[
     ['append','Add at the current map center'],['new','Start a new project (Undo restores the current project)']
   ]);
   destination.value='append';
   inputs.name.maxLength=46;
-  review.append(el('h3','Openings'),el('p','Select the openings to build. Offsets are measured along each wall from its start corner to the first jamb. All dimensions are feet.','pi-help'));
+  const openingsBox=el('details'), openingsTitle=el('summary');
+  openingsBox.append(openingsTitle,el('p','Offsets run from the wall’s start corner to the first jamb. For sloping windows the heights follow the same direction. Dimensions are in feet.','pi-help'));
   const rowsArea=el('div',undefined,'pi-rows'), add=button('Add opening',()=>{appendOpening({kind:'Door'});reviewed.checked=false;});
   const confirmLabel=el('label',undefined,'pi-check'),reviewed=el('input');reviewed.type='checkbox';confirmLabel.append(reviewed,document.createTextNode('I checked the building dimensions, roof form, wall offsets and selected openings against the drawing.'));
   const build=button('Add building to project',commit),formError=el('p',undefined,'pi-error');build.classList.add('primary');formError.setAttribute('role','alert');
-  review.append(rowsArea,add,confirmLabel,el('p','The building will be added at the current map center.','pi-help'),formError,build);
+  openingsBox.append(rowsArea,add);
+  review.append(openingsBox,confirmLabel,el('p','The building will be added at the current map center.','pi-help'),formError,build);
   body.append(source,review);dialog.append(head,body);document.body.append(dialog);
 
   let activeFile=null;
@@ -116,11 +129,15 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     if(doc) Promise.resolve(doc.destroy()).catch(()=>{});
     doc=null;image=null;
     if(imageUrl) URL.revokeObjectURL(imageUrl);
+    if(localDrawing.hasAttribute('href')) URL.revokeObjectURL(localDrawing.href);
+    localDrawing.removeAttribute('href');localDrawing.hidden=true;
     imageUrl='';rectangles=[];clearPreview();
   }
   function reset() {
     releaseSource();activeFile=null;savedExample=null;openExample.hidden=true;rows=[];notes=[];rowsArea.replaceChildren();evidenceList.replaceChildren();pagePicker.replaceChildren();
-    for(const input of Object.values(inputs)) {input.value='';input.title='';}
+    shedLayout=null;layoutBox.hidden=true;includeLayout.checked=false;
+    roofDetails.open=false;roofList.replaceChildren();openingsBox.open=true;
+    for(const input of Object.values(inputs)) {input.disabled=false;input.value='';input.title='';}
     sideField.value='';spanField.value='';heightField.value='';pageNumber=1;reviewReady=false;matched=false;
     source.classList.remove('pi-large');zoom.textContent='Enlarge preview';
     formError.textContent='';reviewed.checked=false;review.hidden=true;preview.hidden=true;evidence.hidden=true;calibrate.open=false;
@@ -135,6 +152,23 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     if(inputs.roof.value==='flat') inputs.pitch.value='0';
     inputs.pitch.readOnly=inputs.roof.value==='flat';
   }
+  function openingSummary() {
+    const count=rows.filter(row=>row.used.checked).length;
+    openingsTitle.textContent='Review openings ('+count+' of '+rows.length+' included)';
+  }
+  function syncLayout() {
+    const active=Boolean(shedLayout && includeLayout.checked);
+    for (const [key,input] of Object.entries(inputs)) {
+      if (key!=='name') input.disabled=active;
+    }
+    if (active) {
+      for (const [key,value] of Object.entries(shedLayout.measurements)) inputs[key].value=value;
+      roofFields();
+    }
+    roofDetails.hidden=!active;
+    reviewed.checked=false;
+  }
+  includeLayout.addEventListener('change',syncLayout);
   function populate(result,filename) {
     destination.value=result.newProject?'new':'append';
     rows=[];rowsArea.replaceChildren();
@@ -143,6 +177,21 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
       input.value=(key==='roof' ? (values.roof??values.roofType) : values[key])??'';
     }
     inputs.name.value=(values.name||filename.replace(/\.[^.]+$/,'')).slice(0,46);
+    if (result.shedLayout) {
+      shedLayout={...result.shedLayout,measurements:{}};
+      for(const [key,input] of Object.entries(inputs)) if(key!=='name') shedLayout.measurements[key]=input.value;
+      layoutBox.hidden=false;
+      includeLayout.checked=true;
+      layoutTitle.textContent='Include the '+shedLayout.overhang+' ft main overhang and '+shedLayout.canopies.length+' lower roofs';
+      const mainWidth=values.width+2*shedLayout.overhang, mainDepth=values.depth+2*shedLayout.overhang;
+      roofList.append(el('li','Main roof · '+mainWidth+' × '+mainDepth+' ft · drains '+values.downslope.toLowerCase()));
+      for(const roof of shedLayout.canopies) {
+        const posts=roof.posts?.length ? ' · '+roof.posts.length+' posts' : '';
+        roofList.append(el('li',roof.name+' · '+(roof.end-roof.start)+' × '+roof.projection+' ft · '+roof.pitch+'/12 · '+roof.eave+' ft low edge'+posts));
+      }
+      roofList.append(el('li','Each roof is editable in the model. Clear the layout option to start from a simple footprint instead.'));
+      syncLayout();
+    }
     const references=[];
     for(const [key,src] of Object.entries(result.sources||{})) {
       const input=inputs[key==='roofType'?'roof':key];
@@ -152,6 +201,9 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     notes=[...new Set([...(result.notes||[]),...references])];
     listNotes([...new Set([...notes,...references])]);
     for(const row of (result.openings||[]).slice(0,200)) appendOpening(row);
+    openingSummary();
+    openingsBox.open=!shedLayout;
+    evidence.open=Boolean(shedLayout);
     roofFields();reviewed.checked=false;review.hidden=false;reviewReady=true;syncControls();
   }
   async function selectFile(input,kind) {
@@ -172,7 +224,7 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
         populate(reviewedPlan.review,input.name);
         savedExample=reviewedPlan.project;
         openExample.hidden=!savedExample || !onOpenExample;
-        summary='Reviewed drawing recognized. Building measurements and '+rows.length+' openings are ready to check.';
+        summary=input.name+' · Reviewed measurements and '+rows.length+' openings are ready to check.';
         setStatus(summary);
       }
       let recovered=null;
@@ -184,7 +236,9 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
         } catch(err) {
           if(!alive())return;
           if(!reviewedPlan)throw err;
-          setStatus(summary+' The sheet preview is unavailable. '+err.message);
+          localDrawing.href=URL.createObjectURL(input.slice(0,input.size,'application/pdf'));
+          localDrawing.hidden=false;
+          setStatus(summary+' The sheet preview is unavailable. Open the PDF separately to check the drawing.');
         }
       } else {
         imageUrl=URL.createObjectURL(input.slice(0,input.size,'image/'+kind));
@@ -227,15 +281,20 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     const toggle=el('label',undefined,'pi-use');toggle.append(used,document.createTextNode('Include'));title.append(toggle);box.append(title);
     const fields=el('div',undefined,'pi-fields pi-opening-fields'), rowInputs={};
     rowInputs.kind=field(fields,'Opening','text',kinds);rowInputs.side=field(fields,'Wall','text',sides);
-    for(const key of numericFields) rowInputs[key]=field(fields,key==='offset'?'Offset (ft)':key[0].toUpperCase()+key.slice(1)+' (ft)','number');
+    for(const key of numericFields) {
+      const label=key==='height' && row.endHeight!==undefined ? 'Start height' : key[0].toUpperCase()+key.slice(1);
+      rowInputs[key]=field(fields,label+' (ft)','number');
+    }
+    if(row.endHeight!==undefined) rowInputs.endHeight=field(fields,'End height (ft)','number');
     for(const [key,input] of Object.entries(rowInputs)) input.value=row[key]??'';
     const from=el('p',undefined,'pi-help');
     const entry={used,inputs:rowInputs,box,rowNumber,source:String(row.source||row.tag||'')};
     function showSide(){const corner=startCorners[rowInputs.side.value];from.textContent=corner?'Offset from the '+corner+' wall corner.':'Choose the exterior wall to set the offset origin.';}
     rowInputs.side.addEventListener('change',showSide);showSide();box.append(fields,from);
     if(row.source||row.tag)box.append(el('p',[row.tag,row.source].filter(Boolean).join(' · '),'pi-ref'));
-    const remove=button('Remove opening',()=>{rows=rows.filter(r=>r!==entry);box.remove();rows.forEach((r,i)=>r.rowNumber.textContent='Opening '+(i+1)+' · ');reviewed.checked=false;drawOverlay();});
-    box.append(remove);rows.push(entry);rowsArea.append(box);
+    const remove=button('Remove opening',()=>{rows=rows.filter(r=>r!==entry);box.remove();rows.forEach((r,i)=>r.rowNumber.textContent='Opening '+(i+1)+' · ');reviewed.checked=false;openingSummary();drawOverlay();});
+    used.addEventListener('change',openingSummary);
+    box.append(remove);rows.push(entry);rowsArea.append(box);openingSummary();
     return entry;
   }
   function syncControls() {
@@ -312,6 +371,9 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     try{
       if(!reviewed.checked)throw Error('Check the dimensions and openings, then select the review checkbox.');
       const result={newProject:destination.value==='new',fileName:activeFile.name,notes:[...notes],openings:[]};
+      if(shedLayout && includeLayout.checked) {
+        result.shedLayout={overhang:shedLayout.overhang,canopies:shedLayout.canopies};
+      }
       for(const [key,input] of Object.entries(inputs)) {
         if(input.type==='number' && !input.value.trim())throw Error('Enter '+input.parentElement.firstChild.textContent+'.');
         result[key]=input.type==='number'?Number(input.value):input.value.trim();
@@ -327,7 +389,11 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
         if(row.source)record.source=row.source;
         result.openings.push(record);
       }
-      onBuild(result);dialog.close();
+      if(shedLayout && !includeLayout.checked) {
+        result.notes=['The simple footprint was selected. Check dimensions and opening positions against the drawing.'];
+      }
+      onBuild(result);
+      dialog.close('built');
     }catch(err){formError.textContent=err.message||'The building could not be added.';}
   }
   function selectSide(){
@@ -352,7 +418,16 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     if(delta){event.preventDefault();cursor={x:Math.max(0,Math.min(canvas.width,cursor.x+delta[0])),y:Math.max(0,Math.min(canvas.height,cursor.y+delta[1]))};drawOverlay();}
   });
   review.addEventListener('input',event=>{if(event.target!==reviewed){reviewed.checked=false;formError.textContent='';drawOverlay();}});
-  dialog.addEventListener('close',()=>{if(dialog.open)return;reset();file.value='';openButton.focus();});
+  dialog.addEventListener('close',()=>{
+    if(dialog.open)return;
+    const built=dialog.returnValue==='built';
+    dialog.returnValue='';
+    reset();file.value='';
+    if(built){
+      document.querySelector('#threeView')?.focus({preventScroll:true});
+      document.querySelector('.workspace')?.scrollIntoView({block:'nearest'});
+    }else openButton.focus({preventScroll:true});
+  });
   reset();
   return {
     beginSelection(){

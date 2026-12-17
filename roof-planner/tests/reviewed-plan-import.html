@@ -24,11 +24,16 @@ pick.onchange=async()=>{
   const review=doc.querySelector('.pi-body > section:nth-child(2)'), rows=()=>review.querySelectorAll('.pi-rows fieldset');
   await waitFor(()=>!review.hidden && rows().length===match.review.openings.length);
   const fields=Array.from(review.querySelector('.pi-fields').querySelectorAll('label'),l=>l.querySelector('input,select').value);
-  const expected=['name','width','depth','wallHeight','roof','pitch','ridge'].map(k=>String(match.review[k]));
+  const expected=['name','width','depth','wallHeight','roof','pitch','ridge','downslope'].map(k=>String(match.review[k]??''));
   assert(expected.every((v,i)=>fields[i]===v),'Measurements disagree with the reviewed drawing.');
   assert(!review.querySelector('.pi-check input').checked,'Review was accepted automatically.');
   review.querySelector('.pi-check input').checked=true;review.querySelector('button.primary').click();
   await waitFor(()=>!doc.querySelector('.pi-dialog').open && !doc.querySelector('#three').hidden);
+  if (match.review.shedLayout) {
+   const expectedCount=1+match.review.shedLayout.canopies.length;
+   await waitFor(()=>Number(doc.querySelector('#count').textContent)===expectedCount);
+   assert(!doc.querySelector('#junctionStatus .danger'),'Independent canopies were joined.');
+  }
   doc.querySelector('#openCutSheets').click();
   await waitFor(()=>doc.querySelector('#wallCutSheetView .ws-wall option'));
   doc.querySelector('#closeDialog').click();

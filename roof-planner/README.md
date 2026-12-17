@@ -4,6 +4,10 @@ An interactive web application for tracing roof planes over aerial imagery, labe
 
 ## Open a plan or a saved project
 
+When the app recognizes a reviewed shed drawing, the import window lists the upper overhang and lower roofs. Expand **Roof dimensions and heights** to check the separate levels. Expand **Review openings** to adjust or exclude doors and windows. After checking the drawing, tick the review box and choose **Add building to project**. **Drawing references** keeps the sheet notes available in the model.
+
+The reviewed layout requires the original file contents. A renamed copy works. Revised PDFs use ordinary drawing review. The app can still build a matched layout when the sheet viewer is offline. Sloped window heights follow the wall direction, from the first jamb to the second. Verify angled casing separately. Format 11 saves the independent roof levels, porch supports and tapered openings.
+
 Choose **Open project or plans** or drop one file onto the map. PDF, PNG, JPEG and WebP drawings open for review in the same planner. A saved project JSON restores the editable workspace. PDF reading requires internet access to load the PDF reader. Confirm dimensions and roof form, check openings against the elevations, then choose **Add building to project**. Open **Panels & 3D** to lay out panels on the reviewed geometry.
 
 ## Use the app

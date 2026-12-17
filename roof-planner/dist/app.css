@@ -42,5 +42,9 @@
 @media(min-width:881px){body[data-start-scene="workshop"] main{min-height:320px}}
 
 @media(max-width:1100px){.header-actions{flex-wrap:wrap}}
+@media(min-width:881px){
+ body:has(>.preview-files){display:grid;grid-template-rows:auto auto auto minmax(0,1fr);height:100dvh}
+ body:has(>.preview-files)>main{height:auto;min-height:0}
+}
 
 .trim-options{border:1px solid var(--line);border-radius:6px;margin:8px 0 14px;padding:8px 12px}.trim-options .check{min-height:40px}#trimTotals details{margin-top:8px}#trimForm input:disabled{opacity:.55}
