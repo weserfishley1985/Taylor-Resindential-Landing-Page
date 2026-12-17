@@ -1085,7 +1085,15 @@ async function render3D(reset=false){
   }
   $('#threeFirstFrame')?.remove();
   $('#threeActions').hidden=!viewer.setFocus;
-  if(pendingCamera){viewer.setViewState(pendingCamera);pendingCamera=null;}
+  if(pendingCamera){
+   if(document.body.classList.contains('overview')&&!pendingCamera.zoom){
+    if(!usingCompatibility){
+     const minRadius=viewer.getViewState().radius;
+     viewer.setViewState({...pendingCamera,radius:Math.max(minRadius,pendingCamera.radius)});
+    }
+   }else viewer.setViewState(pendingCamera);
+   pendingCamera=null;
+  }
   if(!state.faces.length&&!state.walls?.length)toast('Add a wall or roof plane to build a 3D model.');
  }catch(error){
   console.error(error);
@@ -1298,7 +1306,11 @@ if(document.body.dataset.startScene==='workshop'){
  state=parseProject(sharedProject);
  selected=state.ui.selectedFaceId;
  settingsToUI();
- goStep(5);fit();updateEditor();
+ goStep(5);
+ if(state.ui.map)map.setView([state.ui.map.center.lat,state.ui.map.center.lng],state.ui.map.zoom);
+ else fit();
+ updateEditor();
+ pendingCamera=state.ui.camera;
  $('#saveStatus').textContent='Local copy';
  void setView('three');
 }else{
@@ -5025,7 +5037,7 @@ const shareID = [...new Uint8Array(await crypto.subtle.digest('SHA-256',rawKey))
   .map(n=>n.toString(16).padStart(2,'0')).join('');
 const key = await crypto.subtle.importKey('raw',rawKey,'AES-GCM',false,['decrypt']);
 async function asset(path, limit) {
-  const r=await fetch(path,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(45000)});
+  const r=await fetch(path,{cache:path.endsWith('/project.bin')?'no-cache':'default',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(45000)});
   if (!r.ok || Number(r.headers.get('content-length'))>limit) throw Error('unavailable');
   const bytes=new Uint8Array(await r.arrayBuffer());
   if (!bytes.length||bytes.length>limit) throw Error('invalid');
