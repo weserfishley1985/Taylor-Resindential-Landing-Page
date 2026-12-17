@@ -865,6 +865,21 @@ body:has(#sheetDialog[open]){overflow:hidden}
   #sheetFit{flex:1}
 }
 
+#shareBar #quickPDF{background:#143a50;border-color:#55ccee;color:#d7f9ff}
+#shareBar #quickPDF:hover{background:#205570}
+#downloadReport{margin-top:12px}
+#pdfProgress{box-sizing:border-box;max-width:min(460px,94vw);padding:24px}
+#pdfProgress p{line-height:1.5;overflow-wrap:anywhere;color:#c6d9e7}
+#pdfProgress .pdf-buttons{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#pdfProgress [hidden]{display:none!important}
+#pdfProgress a,#pdfProgress button{font-size:15px;padding:11px 13px;min-height:44px;box-sizing:border-box}
+#pdfProgress a,#pdfShareFile{color:#092437;border-radius:8px;background:#5ad7fc;font-weight:650;cursor:pointer;text-decoration:none}
+#pdfProgress :focus-visible{outline:2px solid #69ddff;outline-offset:3px}
+@media(max-width:1320px){#shareBar #shareNote{display:none}}
+@media(max-width:1050px){#shareBar{flex-wrap:wrap}#shareBar .shareProject{flex-basis:100%}#shareBar button{flex:1}}
+@media(max-width:620px){#shareBar button{flex:1 1 44%}}
+@media(max-height:490px) and (orientation:landscape){#shareBar .shareProject{flex-basis:130px}#shareBar button{flex:0 1 auto;padding:7px;font-size:13px}}
+
 </style></head><body data-start-scene="workshop" class="overview shareLocked"><div id="shareGate" role="status">
   <div><b>TAYLOR METAL PRODUCTS</b><h1>Shared roof project</h1>
     <p id="gateStatus">Opening project…</p><noscript>Turn on JavaScript to open this project.</noscript>
@@ -878,6 +893,7 @@ body:has(#sheetDialog[open]){overflow:hidden}
   <span id="shareNote">Changes stay in this tab. Save a copy to keep them.</span>
   <button id="shareSheets" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5z M14 3v6h5M8 13h8M8 17h6"/></svg>Blueprints</button>
   <button id="shareCopy" type="button" title="Copy the original project and blueprint link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 11-2 2a4 4 0 0 0 6 6l3-3M16 13l2-2a4 4 0 0 0-6-6L9 8M9 15l6-6"/></svg>Copy link</button>
+  <button id="quickPDF" type="button" title="Save the complete project with cut lists and original blueprints"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 15v6h16v-6"/></svg>Download PDF</button>
   <button id="shareMode" type="button" aria-expanded="false" aria-controls="steps">Full planner</button>
 </div>
 <div id="shareStats">
@@ -902,7 +918,7 @@ body:has(#sheetDialog[open]){overflow:hidden}
 <div id="stepContent"></div><div class="section-head"><h2>Overall outline</h2><span id="outlineCount">0</span></div><div id="outlines"><p class="empty">Auto-outline creates a snap guide, not a roof plane.</p></div><section id="edgeEditor" hidden><h2>Selected roof line</h2><p id="edgeEditorName" class="source">Click a line on the roof to edit it.</p><label for="edgeLabel">Line type</label><select id="edgeLabel"><option>Unlabeled</option><option>Ridge</option><option>Hip</option><option>Valley</option><option>Rake</option><option>Eave</option><option>Flashing</option></select><div class="two"><div><label for="edgeFeet">Length (feet)</label><input id="edgeFeet" type="number" min="0" max="1000" step="1"></div><div><label for="edgeInches">Plus inches</label><input id="edgeInches" type="number" min="0" max="11.875" step="0.125"></div></div><button id="applyEdgeMeasurement" class="primary full">Apply label & measurement</button><p class="source">The first endpoint stays fixed. The other endpoint moves along the same line; you can still drag either corner afterward.</p></section><div class="section-head"><h2>Roof planes</h2><span id="planeCount">0</span></div><div id="planes"><p class="empty">Draw individual roof planes inside the outline.</p></div>
 <div id="faceEditor" hidden><label for="faceName">Selected plane name</label><input id="faceName" maxlength="60"><div class="two"><div><label for="faceType">Type</label><select id="faceType"><option>Main roof</option><option>Dormer</option><option>Porch</option><option>Garage</option></select></div><div><label for="pitch">Pitch / 12</label><input id="pitch" type="number" min="0" max="24" step="0.25" value="6"></div></div><label for="bearing">Downslope direction <output id="bearingValue">180° S</output></label><input id="bearing" type="range" min="0" max="359" step="1"><div class="compass"><button data-bearing="0">N ↑</button><button data-bearing="90">E →</button><button data-bearing="180">S ↓</button><button data-bearing="270">W ←</button></div><label for="eaveHeight">Low edge height (ft, for 3D)</label><input id="eaveHeight" type="number" min="0" max="200" step="0.5" value="10"><p class="source">Enter pitch from a site measurement. Set heights to align adjoining planes in 3D.</p><button id="deletePlane" class="danger">Delete selected plane</button></div><button id="next" class="primary full next">Next: label edges →</button></aside>
 <section class="workspace three-mode" aria-label="Roof planning workspace"><div id="map" aria-label="Interactive aerial map"></div><div id="three" aria-label="Interactive 3D roof and wall model"></div><div class="map-top"><span id="mapStatus" class="pill">Loading aerial imagery…</span><div class="segmented"><button id="mapView">Aerial</button><button id="planView">Plan</button><button id="threeView" class="active">3D</button></div></div><div class="map-bottom"><div id="mapTip">Drag to pan · scroll to zoom · click Draw plane to trace</div><button id="lock">Lock map</button></div><div id="threeTip" hidden><div id="threeActions" hidden><button id="trim3d" type="button">Building trim</button><button id="focus3d" type="button" aria-pressed="false">Inspect surface</button><button id="zoomIn3d" type="button" aria-label="Zoom in">+</button><button id="zoomOut3d" type="button" aria-label="Zoom out">−</button><button id="reset3d" type="button">Full model</button></div><span id="threeHint">Drag to orbit · scroll to zoom</span></div><div id="mapError" hidden></div></section>
-<aside class="right"><p class="eyebrow">LIVE TAKEOFF</p><h2>Roof measurements</h2><div class="metrics"><div><span>Plan area</span><strong id="flatArea">0</strong><small>sq ft</small></div><div><span>Sloped area</span><strong id="slopeArea">0</strong><small>sq ft</small></div><div><span>Roof squares</span><strong id="squares">0</strong><small>100 sq ft</small></div><div><span>Traced planes</span><strong id="count">0</strong><small>sections</small></div></div><section class="snap-controls"><label class="check"><input id="autoSnap" type="checkbox" checked> Keep connected planes snapped</label><label class="check"><input id="gridSnap" type="checkbox" checked> Recommend 1 ft grid points</label><label for="snapTolerance">Junction snap tolerance <output id="snapToleranceValue">6 in</output></label><input id="snapTolerance" type="range" min="0.5" max="24" step="0.5" value="6"><button id="snapJunctions" class="full">Reconcile pitched junctions</button><p class="source">Priority: shared roof point → roof edge/intersection → outline → grid. Hold Alt while placing or dragging to bypass snapping.</p></section><div id="edgeSummary"></div><section id="panelLengthSettings"><h2>Panel cut lengths</h2><label class="check"><input id="groupPanelLengths" type="checkbox" checked> Match lengths within 1 inch</label><p class="source">On each wall or roof plane, blanks within 1″ of one another can use the same order length, rounded up to a whole inch. Use each panel’s fitted dimensions for trimming.</p></section><section id="panelSettings"><h2>Roof panels</h2><label for="panelType">Panel type / profile</label><input id="panelType" maxlength="80" value="Standing seam"><div class="two"><div><label for="gauge">Gauge</label><select id="gauge"><option>22 ga</option><option>24 ga</option><option selected>26 ga</option><option>29 ga</option><option>Custom</option></select></div><div><label for="panelWidth">Effective coverage width</label><select id="panelWidth"><option value="12">12 inches</option><option value="16" selected>16 inches</option><option value="18">18 inches</option><option value="20">20 inches</option><option value="32">32 inches</option><option value="34">34 inches</option><option value="36">36 inches</option><option value="custom">Custom width</option></select></div></div><div id="customWidthRow" hidden><label for="customWidth">Custom coverage (inches)</label><input id="customWidth" type="number" min="1" max="120" value="16"></div><div class="two"><div><label for="maxLength">Max length (ft)</label><input id="maxLength" type="number" min="1" max="200" value="32" step="0.25"></div><div><label for="allowance">End allowance (in)</label><input id="allowance" type="number" min="0" max="48" value="0" step="0.25"></div></div><label for="panelColor">Panel color</label><select id="panelColor"><option value="#477785">Slate blue</option><option value="#3d454b">Charcoal</option><option value="#abafa9">Galvalume</option><option value="#713b34">Rustic red</option><option value="#335448">Forest green</option><option value="#ddd9c9">Ivory</option></select><label class="check"><input id="showPanels" type="checkbox"> Show roof panels</label><div class="totals"><div><span>Panels</span><b id="panelCount">0</b></div><div><span>Longest cut</span><b id="longest">0′</b></div><div><span>Blank material</span><b id="orderArea">0 sq ft</b></div><div><span>Cutting waste</span><b id="cutWaste">0%</b></div></div><p id="lengthWarning" class="warning" hidden></p><p class="source">Lengths round up to the next inch. Each strip uses its longest slope run. Offcut reuse and end laps are not optimized.</p><button id="cutList" class="full">View cut list</button></section><section class="report-controls"><h2>Customer report</h2><label for="reportType">PDF contents</label><select id="reportType"><option value="quote">Customer quote only</option><option value="material">Quote + material list</option><option value="views">Quote + 3D renderings</option><option value="panels">Quote + panel layout</option><option value="full" selected>Full project report</option></select><button id="createReport" class="primary full">Create PDF / print report</button><p class="source">Opens a print-ready report. Choose “Save as PDF” in the print window.</p></section><p class="estimate-note">Aerial takeoff estimate. Confirm critical dimensions and panel details on site before ordering.</p><div class="two"><button id="exportPlan">Export plan</button><button id="exportCSV">Export cuts</button></div></aside></main>
+<aside class="right"><p class="eyebrow">LIVE TAKEOFF</p><h2>Roof measurements</h2><div class="metrics"><div><span>Plan area</span><strong id="flatArea">0</strong><small>sq ft</small></div><div><span>Sloped area</span><strong id="slopeArea">0</strong><small>sq ft</small></div><div><span>Roof squares</span><strong id="squares">0</strong><small>100 sq ft</small></div><div><span>Traced planes</span><strong id="count">0</strong><small>sections</small></div></div><section class="snap-controls"><label class="check"><input id="autoSnap" type="checkbox" checked> Keep connected planes snapped</label><label class="check"><input id="gridSnap" type="checkbox" checked> Recommend 1 ft grid points</label><label for="snapTolerance">Junction snap tolerance <output id="snapToleranceValue">6 in</output></label><input id="snapTolerance" type="range" min="0.5" max="24" step="0.5" value="6"><button id="snapJunctions" class="full">Reconcile pitched junctions</button><p class="source">Priority: shared roof point → roof edge/intersection → outline → grid. Hold Alt while placing or dragging to bypass snapping.</p></section><div id="edgeSummary"></div><section id="panelLengthSettings"><h2>Panel cut lengths</h2><label class="check"><input id="groupPanelLengths" type="checkbox" checked> Match lengths within 1 inch</label><p class="source">On each wall or roof plane, blanks within 1″ of one another can use the same order length, rounded up to a whole inch. Use each panel’s fitted dimensions for trimming.</p></section><section id="panelSettings"><h2>Roof panels</h2><label for="panelType">Panel type / profile</label><input id="panelType" maxlength="80" value="Standing seam"><div class="two"><div><label for="gauge">Gauge</label><select id="gauge"><option>22 ga</option><option>24 ga</option><option selected>26 ga</option><option>29 ga</option><option>Custom</option></select></div><div><label for="panelWidth">Effective coverage width</label><select id="panelWidth"><option value="12">12 inches</option><option value="16" selected>16 inches</option><option value="18">18 inches</option><option value="20">20 inches</option><option value="32">32 inches</option><option value="34">34 inches</option><option value="36">36 inches</option><option value="custom">Custom width</option></select></div></div><div id="customWidthRow" hidden><label for="customWidth">Custom coverage (inches)</label><input id="customWidth" type="number" min="1" max="120" value="16"></div><div class="two"><div><label for="maxLength">Max length (ft)</label><input id="maxLength" type="number" min="1" max="200" value="32" step="0.25"></div><div><label for="allowance">End allowance (in)</label><input id="allowance" type="number" min="0" max="48" value="0" step="0.25"></div></div><label for="panelColor">Panel color</label><select id="panelColor"><option value="#477785">Slate blue</option><option value="#3d454b">Charcoal</option><option value="#abafa9">Galvalume</option><option value="#713b34">Rustic red</option><option value="#335448">Forest green</option><option value="#ddd9c9">Ivory</option></select><label class="check"><input id="showPanels" type="checkbox"> Show roof panels</label><div class="totals"><div><span>Panels</span><b id="panelCount">0</b></div><div><span>Longest cut</span><b id="longest">0′</b></div><div><span>Blank material</span><b id="orderArea">0 sq ft</b></div><div><span>Cutting waste</span><b id="cutWaste">0%</b></div></div><p id="lengthWarning" class="warning" hidden></p><p class="source">Lengths round up to the next inch. Each strip uses its longest slope run. Offcut reuse and end laps are not optimized.</p><button id="cutList" class="full">View cut list</button></section><section class="report-controls"><h2>Customer report</h2><label for="reportType">PDF contents</label><select id="reportType"><option value="quote">Customer quote only</option><option value="material">Quote + material list</option><option value="views">Quote + 3D renderings</option><option value="panels">Quote + panel layout</option><option value="full" selected>Full project report</option></select><button id="downloadReport" class="primary full" type="button">Download PDF</button><button id="createReport" class="full">Print report</button><p class="source">Full project includes all panel cuts and the original blueprints. Other PDF options omit the blueprints.</p></section><p class="estimate-note">Aerial takeoff estimate. Confirm critical dimensions and panel details on site before ordering.</p><div class="two"><button id="exportPlan">Export plan</button><button id="exportCSV">Export cuts</button></div></aside></main>
 <div id="toast" role="status" aria-live="polite"></div><input type="file" id="fileInput" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp,.json,application/json" hidden><dialog id="dialog"><div class="dialog-head"><h2 id="dialogTitle"></h2><button id="closeDialog" aria-label="Close dialog">×</button></div><div id="dialogContent"></div></dialog><dialog id="quoteDialog"><div class="dialog-head"><h2>Project and quote details</h2><button id="closeQuote" aria-label="Close quote details">×</button></div><div class="form-grid"><label>Customer name<input id="customerName" maxlength="100"></label><label>Company<input id="customerCompany" maxlength="100"></label><label>Phone<input id="customerPhone" maxlength="50"></label><label>Email<input id="customerEmail" type="email" maxlength="120"></label><label>Project name<input id="projectName" maxlength="120"></label><label>Quote number<input id="quoteNumber" maxlength="50"></label><label>Quote date<input id="quoteDate" type="date"></label><label>Valid through<input id="validUntil" type="date"></label><label>Panel material price / sq ft<input id="panelPrice" type="number" min="0" max="10000" step="0.01"></label><label>Tax rate (%)<input id="taxRate" type="number" min="0" max="100" step="0.01"></label></div><h3>Trim / flashing pricing per linear foot</h3><div class="trim-grid"><label>Ridge<input id="priceRidge" type="number" min="0" step="0.01"></label><label>Hip<input id="priceHip" type="number" min="0" step="0.01"></label><label>Valley<input id="priceValley" type="number" min="0" step="0.01"></label><label>Rake<input id="priceRake" type="number" min="0" step="0.01"></label><label>Eave<input id="priceEave" type="number" min="0" step="0.01"></label></div><label>Additional items <span class="source">one per line: Description | Quantity | Unit price</span><textarea id="accessories" rows="5" placeholder="Underlayment | 10 | 85.00&#10;Delivery | 1 | 250.00"></textarea></label><label>Quote notes<textarea id="quoteNotes" rows="5"></textarea></label><button id="saveQuote" class="primary full">Save quote details</button></dialog><script>
 /* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -1332,6 +1348,17 @@ drawingReferences.onclick = () => {
 
 $('#quoteSetup').onclick=()=>{quoteToUI();$('#quoteDialog').showModal()};$('#closeQuote').onclick=()=>$('#quoteDialog').close();
 $('#saveQuote').onclick=()=>{try{const numberValue=(id,min=0,max=1000000)=>{const value=Number($('#'+id).value||0);if(!Number.isFinite(value)||value<min||value>max)throw Error(`Check ${$('label[for="'+id+'"]')?.textContent||id}`);return value},accessories=[];for(const [index,line]of $('#accessories').value.split(/\r?\n/).entries()){if(!line.trim())continue;const [description,quantity,unitPrice]=line.split('|').map(part=>part.trim());if(!description||!Number.isFinite(Number(quantity))||Number(quantity)<=0||!Number.isFinite(Number(unitPrice))||Number(unitPrice)<0)throw Error(`Additional item line ${index+1} must be Description | Quantity | Unit price`);accessories.push({description:description.slice(0,120),quantity:Number(quantity),unitPrice:Number(unitPrice)})}checkpoint();for(const [element,[section,key]]of Object.entries(quoteFields))state[section][key]=$('#'+element).value.trim();state.quote.materialPricePerSqFt=numberValue('panelPrice');state.quote.taxRate=numberValue('taxRate',0,100);for(const type of REPORT_EDGE_TYPES)state.quote.trimPrices[type]=numberValue('price'+type);state.quote.accessories=accessories;state.quote.notes=$('#quoteNotes').value.slice(0,5000);$('#quoteDialog').close();toast('Customer and quote details saved with the project.')}catch(err){toast(err.message)}};
+function savePdfFile(mode) {
+ if(draft.length)return toast('Finish or cancel your drawing before exporting the PDF.');
+ const snapshot=snapshotProject(state);
+ snapshot.address=$('#address').value.trim();
+ const edges={};
+ for(const edge of edgeRecords())edges[edge.type]=(edges[edge.type]||0)+edge.length;
+ const includePlans=mode==='full' && sharedProject.building?.parts?.some(part=>snapshot.building?.parts?.some(p=>p.id===part.id));
+ void downloadProjectPDF({state:snapshot,edges},mode,includePlans);
+}
+$('#quickPDF').onclick=()=>savePdfFile('full');
+$('#downloadReport').onclick=()=>savePdfFile($('#reportType').value);
 $('#createReport').onclick=async()=>{if(!state.faces.length&&!getWalls(state).length)return toast('Add a wall or roof before creating a report.');const reportType=$('#reportType').value,option=REPORT_TYPES[reportType]||REPORT_TYPES.full,reportWindow=window.open('','_blank');if(!reportWindow)return toast('The report window was blocked. Allow pop-ups for this site and try again.');reportWindow.document.write('<!doctype html><title>Preparing roof report…</title><p style="font:16px Arial;padding:30px">Preparing measurements and roof views…</p>');try{let images=[];if(option.views){if(!viewerPromise)viewerPromise=getWebGLViewer().then(module=>module.createViewer($('#three')));viewer=await viewerPromise;viewer.update(state,summary,option.panels,false);images=viewer.captureViews();viewer.update(state,summary,$('#showPanels').checked,false)}const html=buildReportHtml({state,summary,edgeTotals:getEdgeTotals(),cutGroups:cutGroups(),images,reportType});reportWindow.document.open();reportWindow.document.write(html);reportWindow.document.close();reportWindow.focus();reportWindow.addEventListener('load',()=>setTimeout(()=>reportWindow.print(),250),{once:true});toast(`${option.label} prepared. Choose Save as PDF in the print window.`)}catch(err){reportWindow.close();console.error(err);toast('Could not create the report: '+err.message)}};
 function confirmReplacement(message,action){
  if($('#replacementPrompt'))return Promise.resolve(false);
@@ -5094,6 +5121,801 @@ function wallPanelSeams(row) {
 
 return {getWalls,wallBlankHeight,openingHeadAt,openingCorners,wallCellCorners,validateOpening,openingRoofCrossings,wallCells,wallPoint,wallPanelSeams};
 };
+// A separate renderer keeps the current model, camera, selection and on-screen
+// size untouched. The five photographs face the same directions on any device.
+async function captureProjectViews(state,summary){
+ const project={...state,wallPanels:{...state.wallPanels,show:true}};
+ const host=document.createElement('div');
+ host.setAttribute('aria-hidden','true');
+ host.style.cssText='position:fixed;top:0;left:-10000px;visibility:hidden;pointer-events:none;overflow:hidden;contain:strict;width:900px;height:500px';
+ document.body.appendChild(host);
+ const small=matchMedia('(pointer: coarse)').matches||innerWidth<700;
+ const shots=[
+  [.44,1.232,19,small?72:100],
+  [0,1.31,18,small?55:70],
+  [Math.PI,1.29,18,small?55:70],
+  [-Math.PI/2,1.26,18,small?55:70],
+  [Math.PI/2,1.26,18,small?55:70]
+ ];
+ const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
+ const jpeg=canvas=>{
+  const url=canvas.toDataURL('image/jpeg',.924);
+  if(!url.startsWith('data:image/jpeg;base64,'))throw Error('Could not encode the model view.');
+  return url;
+ };
+
+ // Use the same XYZ frame as roof3d. Include the posts, ground, roof edges,
+ // wall peaks and trim, but leave the surrounding reference grid out of the fit.
+ function modelPoints(){
+  const {getWalls,wallPoint}=use('walls');
+  const {FT}=use('geometry');
+  const {porchPostSides}=use('porch-posts');
+  const points=[];
+  for(const r of summary.rows){
+   for(const p of r.points)points.push({x:p.x,y:r.height(p),z:-p.y},{x:p.x,y:0,z:-p.y});
+   for(const side of porchPostSides(r.face,r))for(const p of side)points.push({x:p.x,y:p.z,z:-p.y});
+  }
+  for(const wall of getWalls(project)){
+   for(const p of [wall.a,wall.b])points.push({x:p.x,y:0,z:-p.y},{x:p.x,y:wall.height*FT,z:-p.y});
+   for(const s of wall.profile?.segments||[])points.push(wallPoint(wall,s.left,s.topLeft),wallPoint(wall,s.right,s.topRight));
+  }
+  for(const member of use('roof-trim').roofTrimLayout(project).segments){
+   for(const face of member.surfaces)for(const p of face.points)points.push({x:p.x,y:p.z,z:-p.y});
+  }
+  return points;
+ }
+
+ // Solve the camera frustum limits for each angle, allowing more space above
+ // and below the model. The viewer uses a vertical field of view of 40 degrees.
+ function frame(points,center,theta,phi,aspect){
+  const st=Math.sin(theta),ct=Math.cos(theta),sp=Math.sin(phi),cp=Math.cos(phi);
+  const t=Math.tan(Math.PI/9),sx=t*aspect*.88,sy=t*.80;
+  let l=Infinity,r=-Infinity,b=Infinity,u=-Infinity;
+  for(const p of points){
+   const x=p.x-center.x,y=p.y-center.y,z=p.z-center.z;
+   const radial=x*st+z*ct,depth=radial*sp+y*cp;
+   const right=x*ct-z*st,up=y*sp-radial*cp;
+   l=Math.min(l,right-sx*depth);r=Math.max(r,right+sx*depth);
+   b=Math.min(b,up-sy*depth);u=Math.max(u,up+sy*depth);
+  }
+  const dx=(r+l)/2,dy=(u+b)/2;
+  const target={x:center.x+dx*ct-dy*st*cp,y:center.y+dy*sp,z:center.z-dx*st-dy*ct*cp};
+  return {theta,phi,target,radius:Math.max((r-l)/(2*sx),(u-b)/(2*sy),.5)+.15};
+ }
+ async function renderWebGL(){
+  const module=await getWebGLViewer();
+  const viewer=module.createViewer(host);
+  const canvas=host.querySelector('canvas');
+  const gl=canvas.getContext('webgl2');
+  try{
+   viewer.update(project,summary,true,true);
+   const points=modelPoints(),center=viewer.getViewState().target,images=[];
+   if(!points.length)throw Error('The project has no geometry to render.');
+   const scale=Math.min(devicePixelRatio,2);
+   for(const [theta,phi,units,height] of shots){
+    host.style.width=Math.round(units*height/scale)+'px';
+    host.style.height=Math.round(10*height/scale)+'px';
+    viewer.setViewState(frame(points,center,theta,phi,host.clientWidth/host.clientHeight));
+    const data=jpeg(canvas);
+    if(!gl||gl.isContextLost())throw Error('3D rendering is unavailable.');
+    images.push(data);
+    await pause();
+   }
+   return images;
+  }finally{
+   viewer.dispose();
+   gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+ }
+
+ async function renderSVG(){
+  host.replaceChildren();
+  host.style.width='900px';host.style.height='500px';
+  const viewer=use('roof3d-fallback').createViewer(host);
+  viewer.update(project,summary,true,true);
+  const canvas=document.createElement('canvas'),images=[];
+  try{
+   for(const [theta,phi,units,height] of shots){
+    host.style.width=units*50+'px';
+    // The SVG painter looks along the opposite Z direction.
+    viewer.setViewState({theta:theta+Math.PI,tilt:1/Math.tan(phi),zoom:1.045});
+    const svg=host.querySelector('svg');
+    svg.querySelectorAll('text').forEach(node=>node.remove());
+    canvas.width=units*height;canvas.height=10*height;
+    svg.setAttribute('width',canvas.width);
+    svg.setAttribute('height',canvas.height);
+    const data=new XMLSerializer().serializeToString(svg);
+    const url=URL.createObjectURL(new Blob([data],{type:'image/svg+xml'}));
+    const image=new Image();
+    try{
+     image.src=url;
+     await image.decode();
+     canvas.getContext('2d').drawImage(image,0,0);
+     images.push(jpeg(canvas));
+    }finally{URL.revokeObjectURL(url);}
+    await pause();
+   }
+   return images;
+  }finally{canvas.width=canvas.height=0;}
+ }
+ try{
+  try{return await renderWebGL();}
+  catch{return await renderSVG();}
+ }finally{
+  host.hidden=true;
+  host.remove();
+  host.replaceChildren();
+ }
+}
+
+// Each elevation uses the installed wall cells. The order table uses the same
+// length groups as the interactive cut list, including gaps in strip numbers.
+function drawWallPages(ctx,schedule) {
+ const {page,txt,rect,line,polygon,feet,num,C}=ctx;
+ const {wall,layout}=schedule;
+ const right={align:'right'},center={align:'center'};
+ const label=(s,x,y,opt={})=>txt(s,x,y,8.2,{bold:true,color:C.muted,...opt});
+ const material=[wall.name,wall.settings.width+'" coverage',wall.pan,wall.finish].filter(Boolean).join('   /   ');
+
+ function elevation(row) {
+  const segments=row.profile?.segments?.length?row.profile.segments:
+   [{left:0,right:row.widthFeet,topLeft:row.height,topRight:row.height}];
+  const peak=segments.reduce((v,s)=>Math.max(v,s.topLeft,s.topRight),0);
+  const scale=Math.min(440/row.widthFeet,166/Math.max(.01,peak));
+  const left=306-row.widthFeet*scale/2,base=302;
+  const X=x=>left+x*scale,Y=z=>base-z*scale;
+  const edge=X(row.widthFeet);
+  rect(40,123,532,225,C.faint);
+
+  // A seam stops at the window or door. A cropped or invalid opening cannot
+  // extend the vector diagram beyond the installed siding.
+  for(const p of row.panels){
+   for(const c of p.cells){
+    const a=X(c.left),b=X(c.right),al=Y(c.bottomLeft??c.bottom),bl=Y(c.bottomRight??c.bottom);
+    const ah=Y(c.topLeft),bh=Y(c.topRight);
+    polygon([[a,al],[b,bl],[b,bh],[a,ah]],'#CBDFE4','#CBDFE4',.2);
+   }
+  }
+  for(const p of row.panels){
+   for(const c of p.cells){
+    const a=X(c.left),b=X(c.right),al=Y(c.bottomLeft??c.bottom),bl=Y(c.bottomRight??c.bottom);
+    const ah=Y(c.topLeft),bh=Y(c.topRight);
+    if(Math.abs(c.left-p.startFeet)<1e-6)line(a,al,a,ah,'#68919E',.48);
+    if(Math.abs(c.right-p.endFeet)<1e-6)line(b,bl,b,bh,'#68919E',.48);
+    line(a,ah,b,bh,C.navy,.75);
+    line(a,al,b,bl,C.navy,.75);
+   }
+  }
+  for(const o of row.openings){
+   const a=X(o.offset),b=X(o.offset+o.width),sill=Y(o.sill);
+   const h1=Y(o.sill+o.height),h2=Y(o.sill+(o.endHeight??o.height));
+   if(a<left-.001||b>edge+.001||sill>base+.001||Math.min(h1,h2)<Y(peak)-.001)continue;
+   line(a,h1,a,sill,C.teal,.75);
+   line(b,h2,b,sill,C.teal,.75);
+   if(!row.cutReview){
+    line(a,h1,b,h2,C.teal,.75);
+    if(o.sill>1e-6)line(a,sill,b,sill,C.teal,.75);
+   }
+  }
+  const hL=segments[0].topLeft,hR=segments.at(-1).topRight;
+  for(const [x,h,dir] of [[left,hL,-1],[edge,hR,1]]){
+   const y=Y(h),dx=x+dir*6;
+   line(dx,y,dx,base,C.muted,.5);
+   line(dx-2,y,dx+2,y,C.muted,.65);
+   line(dx-2,base,dx+2,base,C.muted,.65);
+   txt(feet(h),x+dir*10,(base+y)/2-5,8.5,{align:dir<0?'right':'left',bold:true,color:C.navy,maxWidth:33});
+  }
+  const strips=row.panels;
+  if(strips.length){
+   label('STRIP',left-39,309,{maxWidth:33});
+   const last=strips.at(-1);
+   const finish=X((last.startFeet+last.endFeet)/2);
+   let prior=-Infinity;
+   for(const p of strips){
+    const x=X((p.startFeet+p.endFeet)/2);
+    if(p!==last && ((p!==strips[0]&&p.stripNumber%5)||x-prior<26||finish-x<26))continue;
+    line(x,base+1,x,base+4,C.muted,.5);
+    label(String(p.stripNumber),x,309,{...center,color:C.teal});
+    prior=x;
+   }
+  }
+  if(edge-left>54){
+   line(left,331,277,331,C.muted,.6);
+   line(335,331,edge,331,C.muted,.6);
+   for(const x of [left,edge])line(x,328,x,334,C.muted,.6);
+  }
+  txt(feet(row.widthFeet),306,325,10,{...center,bold:true,maxWidth:52});
+ }
+
+ function quantities(row){
+  const lf=row.panels.reduce((n,p)=>n+p.length,0);
+  const facts=[['PANELS',String(row.panels.length)],['OPENINGS',String(row.openings.length)],
+   ['NET SIDING',num(row.area,1)+' sq ft'],['ORDER LENGTH',num(lf,1)+' lin ft']];
+  facts.forEach(([k,v],i)=>{
+   const x=40+i*137;
+   label(k,x,361);
+   txt(v,x,375,14,{bold:true,maxWidth:119,color:C.navy});
+  });
+  line(40,402,572,402,C.rule,.8);
+ }
+
+ function heading(y){
+  txt('Order lengths',40,y,13,{bold:true,color:C.navy});
+  const s=wall.settings;
+  txt(s.maxLength+' ft limit   /   '+s.allowance+'" end allowance',572,y+2,9,{...right,color:C.muted,maxWidth:350});
+ }
+
+ // Split only very long lists of non-consecutive strip numbers. The group
+ // quantity and affected-panel count appear once, on the first printed line.
+ function entries(groups){
+  const lines=[];
+  for(const g of groups){
+   let s='',first=true;
+   const push=()=>{lines.push({g,strips:s,first});first=false;};
+   for(const part of g.numbers.replace(/[\u2013\u2014]/g,'-').split(', ')){
+    if(s && s.length+2+part.length>11){push();s='';}
+    s+=(s?', ':'')+part;
+   }
+   if(s)push();
+  }
+  return lines;
+ }
+
+ function orderTable(rows,x,top,w){
+  const compact=w<400;
+  const h=compact?14.4:18;
+  const pos=compact?[7,113,155,191,251]:[9,208,303,386,522];
+  rect(x,top,w,18,C.navy);
+  ['Strip','Length','Inches','Qty','With cuts'].forEach((s,i)=>
+   label(s,x+pos[i],top+4,{color:C.white,align:i?'right':'left'}));
+  let y=top+18;
+  rows.forEach(({g,strips,first},i)=>{
+   if(i%2===0)rect(x,y,w,h,C.faint);
+   const vals=[strips,feet(g.inches/12),String(g.inches),String(g.qty),String(g.withOpenings)];
+   vals.forEach((s,j)=>{
+    if(!first&&j!==0)return;
+    const width=compact?[53,48,38,30,54][j]:[100,94,90,76,125][j];
+    txt(s,x+pos[j],y+(compact?2.2:3.5),compact?9:10,{
+     align:j?'right':'left',bold:j===3,color:g.oversize?C.alert:C.ink,maxWidth:width
+    });
+   });
+   y+=h;
+  });
+  line(x,y,x+w,y,C.rule,.6);
+  return y;
+ }
+
+ // Level elevations often have only one order length. Use the remaining
+ // space for a dimension summary of their modelled openings.
+ function openingSummary(row,y){
+  const bySize=new Map();
+  for(const o of row.openings){
+   const end=o.endHeight??o.height;
+   const k=JSON.stringify([o.kind,o.width,o.height,end,o.sill]);
+   if(!bySize.has(k))bySize.set(k,{...o,end,count:0});
+   bySize.get(k).count++;
+  }
+  if(!bySize.size||y+44+bySize.size*17>677)return;
+  txt('Opening sizes',40,y,12,{bold:true,color:C.navy});
+  const cols=[47,236,402,492,563];
+  y+=20;
+  rect(40,y,532,18,C.navy);
+  ['Opening','Width (in)','Left / right height (in)','Sill (in)','Qty'].forEach((s,j)=>
+   label(s,cols[j],y+4,{color:C.white,align:j?'right':'left'}));
+  y+=18;
+  const inches=n=>String(Number((n*12).toFixed(3)));
+  let index=0;
+  for(const o of bySize.values()){
+   if(index++%2===0)rect(40,y,532,17,C.faint);
+   [o.kind,inches(o.width),inches(o.height)+' / '+inches(o.end),inches(o.sill),String(o.count)].forEach((s,j)=>
+    txt(s,cols[j],y+3,9.5,{align:j?'right':'left',bold:j===4,maxWidth:[110,66,150,78,50][j]}));
+   y+=17;
+  }
+  line(40,y,572,y,C.rule,.6);
+ }
+
+ for(const [index,row] of layout.rows.entries()){
+  const surface=wall.surfaces[index],rows=entries(surface.groups);
+  const over=row.panels.filter(p=>p.oversize).length;
+  const warnings=[over?over+' over length limit':'',surface.review?'Review wall profile and openings':''].filter(Boolean);
+  let offset=0,part=0;
+  do{
+   const tag='W'+String(index+1).padStart(2,'0');
+   page('Wall panels   /   '+tag+(part?'   /   Continued '+(part+1):''),row.name);
+   txt(material,40,103,10,{color:C.teal,bold:true,maxWidth:532});
+   if(!part){elevation(row);quantities(row);}
+   const y=part?127:415;
+   heading(y);
+   const capacity=part?35:15;
+   const chunk=rows.slice(offset,offset+capacity*2);
+   if(!chunk.length)txt('No siding remains on this wall after deducting openings.',40,y+32,10);
+   else if(chunk.length<=10){
+    const end=orderTable(chunk,40,y+23,532);
+    if(!part)openingSummary(row,end+17);
+   }else{
+    const split=Math.ceil(chunk.length/2);
+    orderTable(chunk.slice(0,split),40,y+23,258);
+    orderTable(chunk.slice(split),314,y+23,258);
+   }
+   offset+=chunk.length;
+   part++;
+   if(warnings.length)txt(warnings.join('   /   '),40,681,9.5,{bold:true,color:C.alert,maxWidth:532});
+   line(40,698,572,698,C.rule,.7);
+   txt('Read strips from left to right. The order includes full-height blanks before opening cuts.',40,705,9.3,{color:C.muted,maxWidth:532});
+   txt('"With cuts" counts panels crossing a door or window. Verify top slopes and opening sizes on site.',40,718,9.3,{color:C.muted,maxWidth:532});
+  }while(offset<rows.length);
+ }
+}
+
+// PDF content is drawn directly from the current model. This module never posts any project data.
+let printLibPending;
+async function loadWriter(){
+ if(!printLibPending)printLibPending=(async()=>{
+  const buf=await asset('writer.bin',2000000);
+  const js=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const url=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));
+  try{return (await import(url)).default}finally{URL.revokeObjectURL(url)}
+ })().catch(error=>{printLibPending=null;throw error});
+ return printLibPending;
+}
+
+async function buildProjectFile(input,mode,includePlans,progress){
+ const {state,edges}=input;
+ const {summarize,FT}=use('geometry');
+ const {quoteTotals,REPORT_TYPES}=use('report');
+ const {panelSchedule}=use('panel-cut-list');
+ const opt=REPORT_TYPES[mode]||REPORT_TYPES.full;
+ const summary=summarize(state.faces,state.origin,state.settings);
+ const schedule=panelSchedule(state,summary);
+ const {roof,wall,layout,total}=schedule;
+ const trim=use('roof-trim').roofTrimLayout(state);
+ const quote=quoteTotals(state,summary,edges);
+ const title=state.quote.projectName.trim()||'Roof project';
+ if(!total)throw new Error('Add roof or wall panels before creating the report.');
+ progress('Preparing the report…');
+ const lib=await loadWriter();
+ const doc=await lib.PDFDocument.create();
+ const reg=await doc.embedFont(lib.StandardFonts.Helvetica),heavy=await doc.embedFont(lib.StandardFonts.HelveticaBold);
+ doc.setTitle(title+' | Taylor Metal project report');doc.setAuthor('Taylor Metal Roof Planner');
+ doc.setSubject('Project measurements and planning estimates');
+ doc.setProducer('Taylor Metal Roof Planner');doc.setCreator('Taylor Metal Roof Planner');
+ const date=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+ const C={ink:'#102d40',navy:'#092337',teal:'#006d77',muted:'#466276',faint:'#edf5f7',rule:'#ccdde2',white:'#ffffff',alert:'#a04513',cyan:'#51d5ee'};
+ const rgb=hex=>{
+  const n=parseInt(hex.slice(1),16);
+  return lib.rgb((n>>16)/255,((n>>8)&255)/255,(n&255)/255);
+ };
+ const num=(v,d=1)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+ const feet=v=>{const i=Math.round(v*12);return Math.floor(i/12)+"' "+i%12+'"';};
+ const inch=v=>String(Number(v.toFixed(3)));
+ const money=v=>Number(v).toLocaleString('en-US',{style:'currency',currency:'USD'});
+ const win=new Set(reg.getCharacterSet());
+ const safe=value=>Array.from(String(value??'').replace(/[‐‑‒–—−]/g,'-').replace(/[′‘’]/g,"'").replace(/[″“”]/g,'"').replace(/\s/g,' '),c=>win.has(c.codePointAt(0))?c:'?').join('');
+ let sheet;
+ function txt(value,x,top,size=10,opts={}){
+  let text=safe(value),font=opts.bold?heavy:reg;
+  if(!text)return;
+  const measure=()=>font.widthOfTextAtSize(text,size);
+  if(opts.maxWidth&&measure()>opts.maxWidth){
+   size=Math.max(Math.min(size,7.8),size*opts.maxWidth/measure());
+   if(measure()>opts.maxWidth){while(text.length&&measure()>opts.maxWidth-8)text=text.slice(0,-1);text+='...';}
+  }
+  const start=x-(opts.align==='center'?measure()/2:opts.align==='right'?measure():0);
+  sheet.drawText(text,{x:start,y:792-top-size*.82,size,font,color:rgb(opts.color||C.ink)});
+ }
+ function rect(x,y,w,h,fill){sheet.drawRectangle({x,y:792-y-h,width:w,height:h,color:rgb(fill)});}
+ function line(x1,y1,x2,y2,color=C.rule,width=1){sheet.drawLine({start:{x:x1,y:792-y1},end:{x:x2,y:792-y2},color:rgb(color),thickness:width});}
+ function polygon(points,fill,stroke,width=.7){
+  if(points.length<3)return;
+  const path=points.map(([x,y],i)=>(i?'L':'M')+x.toFixed(3)+' '+y.toFixed(3)).join(' ')+' Z';
+  sheet.drawSvgPath(path,{x:0,y:792,...(fill?{color:rgb(fill)}:{}),...(stroke?{borderColor:rgb(stroke),borderWidth:width}:{})});
+ }
+ function linesFor(value,w,size,bold){
+  const out=[],font=bold?heavy:reg;
+  for(const part of String(value).split(/\r?\n/)){
+   let line='';
+   for(let word of safe(part).split(' ')){
+    if(!word)continue;
+    if(line&&font.widthOfTextAtSize(line+' '+word,size)>w){out.push(line);line='';}
+    if(font.widthOfTextAtSize(word,size)>w){
+     let run='';
+     for(const char of word){if(font.widthOfTextAtSize(run+char,size)>w){out.push(run);run='';}run+=char;}
+     word=run;
+    }
+    line+=(line?' ':'')+word;
+   }
+   if(line)out.push(line);
+  }
+  return out;
+ }
+ function wrap(text,x,y,width,size=10,opts={}){
+  for(const row of linesFor(text,width,size,opts.bold)){txt(row,x,y,size,opts);y+=size*1.35;}
+  return y;
+ }
+ const labels=[];
+ function page(category,name){
+  sheet=doc.addPage([612,792]);labels.push(category);
+  rect(0,0,612,5,C.teal);
+  txt('TAYLOR METAL PRODUCTS',40,26,9,{color:C.teal,bold:true});
+  txt(String(category).toUpperCase(),572,26,9,{bold:true,color:C.muted,align:'right',maxWidth:300});
+  line(40,44,572,44);
+  txt(name,40,58,25,{bold:true,maxWidth:530});
+  return sheet;
+ }
+ const ctx={page,txt,rect,line,polygon,wrap,feet,num,C};
+ const tag=(text,x,y)=>txt(text,x,y,9,{bold:true,color:C.teal});
+ const body=(text,x,y,maxWidth=530)=>txt(text,x,y,10,{maxWidth,color:C.ink});
+ function row(y,values,widths,{head=false,shade=false,h=21,right=[],emphasis=[],strong=[]}={}){
+  if(head||shade)rect(40,y,532,h,head?C.navy:C.faint);
+  let x=40;
+  values.forEach((v,i)=>{
+   const r=right.includes(i);
+   txt(v,r?x+widths[i]-7:x+7,y+(h-9.6)/2,head?8.7:9.45,{maxWidth:widths[i]-14,bold:head||strong.includes(i),color:head?C.white:emphasis.includes(i)?C.alert:C.ink,align:r?'right':'left'});
+   x+=widths[i];
+  });
+  return y+h;
+ }
+ const imageAt=(img,x,y,w,h)=>sheet.drawImage(img,{x,y:792-y-h,width:w,height:h});
+ const images=[];
+ if(opt.views){
+  progress('Rendering the building from five angles…');
+  const photos=await captureProjectViews(state,summary);
+  if(photos.length!==5)throw Error('Could not render all model views.');
+  for(const data of photos)images.push(await doc.embedJpg(data));
+ }
+ const scheduleName=mode==='full'?'Project report':opt.label;
+ let cover;
+ const totalFeet=s=>s.surfaces.reduce((n,v)=>n+v.groups.reduce((s,g)=>s+g.inches*g.qty,0),0)/12;
+ const material=s=>[s.name,s.pan,s.gauge].filter(Boolean).join('  /  ');
+ function coverPage(){
+  cover=page(scheduleName,title);
+  const brief=state.address||'Roofing and siding';
+  txt(brief,40,94,11,{color:C.muted,maxWidth:360});
+  txt(date,572,94,10,{align:'right',color:C.muted});
+  if(images.length)imageAt(images[0],40,120,532,280);
+  else if(summary.count)drawPlan(40,120,532,280,false);
+  else{
+   rect(40,120,532,280,C.faint);
+   txt(wall.qty+' wall panels',306,210,26,{align:'center',bold:true});
+   txt(num(layout.area)+' sq ft of net siding',306,250,14,{align:'center'});
+  }
+  rect(40,400,532,72,C.navy);
+  [['TOTAL PANELS',total],['ROOF & CANOPIES',roof.qty],['WALL SIDING',wall.qty]].forEach(([label,n],i)=>{
+   const x=56+i*177;
+   txt(label,x,415,8.8,{color:C.cyan,bold:true});txt(num(n,0),x,432,23,{color:C.white,bold:true});
+   if(i)line(x-16,414,x-16,457,'#31566a');
+  });
+  let y=497;
+  for(const s of [roof,wall]){
+   if(!s.qty)continue;
+   rect(40,y,5,41,s.color||C.teal);
+   tag(s.kind==='wall'?'WALLS':'ROOF',57,y+2);
+   txt(material(s),125,y,12,{bold:true,maxWidth:443});
+   const swatch=s.finish==='Custom color'?'Custom '+s.color:s.finish||s.color;
+   txt(s.settings.width+'" coverage   /   '+swatch+'   /   '+num(totalFeet(s),1)+' linear ft',125,y+21,10.5,{color:C.muted,maxWidth:445});
+   y+=57;
+  }
+  line(40,616,572,616);
+  tag('PROJECT GUIDE',40,631);
+  wrap('Planning estimate. Verify opening locations, roof dimensions, allowances and trim with the installer and fabricator before ordering.',40,702,530,10,{color:C.muted});
+ }
+ function viewPage(){
+  page('Model views','Exterior perspectives');
+  const views=['South  /  Front','North  /  Rear','West  /  Left side','East  /  Right side'];
+  for(let i=0;i<4;i++){
+   const x=40+((i%2)*272),y=105+Math.floor(i/2)*183;
+   imageAt(images[i+1],x,y,260,144.44);txt(views[i],x,y+153,10.5,{bold:true});
+  }
+  tag('SURFACE MEASUREMENTS',40,488);
+  let y=508;
+  const w=[154,120,118,140],right=[1,2,3];
+  y=row(y,['Material','Surface (sq ft)','Blanks (sq ft)','Longest blank'],w,{head:true,right,h:24});
+  for(const [i,s] of [roof,wall].entries()){
+   const lengths=s.surfaces.flatMap(r=>r.groups.map(g=>g.inches/12));
+   y=row(y,[i?'Net siding':'Sloped roof',num(i?layout.area:summary.surface),num(i?layout.orderArea:summary.orderArea),feet(lengths.reduce((m,v)=>Math.max(m,v),0))],w,{right,shade:i===0,h:26});
+  }
+  line(40,y,572,y);
+  y=wrap('The siding area excludes doors and windows. The order uses full-height wall blanks. Roof blanks include slope and the entered end allowance.',40,y+14,532,10.2,{color:C.muted});
+  y=wrap('Model views are illustrative. Surface colors vary with lighting, and the drawings govern details omitted from the 3D model.',40,y+12,532,10.2,{color:C.muted});
+  const warnings=[summary.oversize?summary.oversize+' roof panels':'',layout.oversize?layout.oversize+' wall panels':''].filter(Boolean);
+  if(warnings.length)wrap(warnings.join(' and ')+' exceed the current length limits. Review before ordering.',40,y+10,532,10,{color:C.alert,bold:true});
+ }
+ function drawPlan(x,y,w,h,markers=true){
+  const all=summary.rows.flatMap(r=>r.points);
+  if(!all.length)return;
+  rect(x,y,w,h,'#f1f6f8');
+  const xs=all.map(p=>p.x),ys=all.map(p=>p.y);
+  const loX=Math.min(...xs),hiX=Math.max(...xs),loY=Math.min(...ys),hiY=Math.max(...ys);
+  const scale=Math.min((w-44)/(hiX-loX),(h-30)/(hiY-loY));
+  const xy=p=>[x+w/2+scale*(p.x-(loX+hiX)/2),y+h/2-scale*(p.y-(loY+hiY)/2)];
+  const rows=summary.rows.map((r,i)=>({r,i})).sort((a,b)=>b.r.flat-a.r.flat);
+  for(const {r,i} of rows){
+   const points=r.points.map(xy);
+   polygon(points,r.face.independent?'#c8e8e3':'#c9dce6',C.navy,.9);
+   for(const p of r.panels)polygon(p.polygon.map(xy),null,r.face.independent?'#6caaa3':'#86aabd',.42);
+   polygon(points,null,C.navy,.9);
+  }
+  if(markers)for(const {r,i} of rows){
+   const points=r.points.map(xy),cx=points.reduce((a,p)=>a+p[0],0)/points.length,cy=points.reduce((a,p)=>a+p[1],0)/points.length;
+   sheet.drawCircle({x:cx,y:792-cy,size:8.2,color:rgb(C.navy)});
+   txt(i+1,cx,cy-3.4,8.4,{color:C.white,align:'center',bold:true});
+  }
+  txt('N',x+w-15,y+10,9,{bold:true,align:'center'});line(x+w-15,y+24,x+w-15,y+41,C.ink,1.4);
+  polygon([[x+w-15,y+21],[x+w-18,y+28],[x+w-12,y+28]],C.ink);
+ }
+ function roofPlan(){
+  if(!summary.rows.length)return;
+  page('Roof layout','Roof plan and dimensions');
+  drawPlan(40,102,532,307);
+  txt('Plan view   /   Panel runs shown by line direction   /   Dimensions in feet and inches',40,418,9.4,{color:C.muted});
+  let y=446;
+  const widths=[26,162,73,69,61,86,55],right=[2,3,4,5,6];
+  const head=()=>row(y,['ID','Roof plane','Across','Run','Pitch','Area (sq ft)','Qty'],widths,{head:true,right});
+  y=head();
+  for(const [i,r] of summary.rows.entries()){
+   if(y>694){page('Roof layout','Roof dimensions, continued');y=102;y=head();}
+   const span=k=>(Math.max(...r.uv.map(v=>v[k]))-Math.min(...r.uv.map(v=>v[k])))/FT;
+   y=row(y,[i+1,r.face.name,feet(span('x')),feet(span('y')),r.face.pitch+'/12',num(r.surface/FT**2),r.panels.length],widths,{shade:i%2===0,right,strong:[0,6]});
+  }
+  if(y>643){page('Roof layout','Roof totals');y=102;}
+  line(40,y,572,y);
+  txt('Plan area  '+num(summary.flat)+' sq ft     /     Sloped area  '+num(summary.surface)+' sq ft     /     '+num(summary.surface/100,2)+' squares',40,y+12,10.6,{bold:true,maxWidth:531});
+  wrap('Across and run are horizontal spans across and along the slope. Area follows the pitch. Lower planes that extend under another roof are counted in full.',40,y+34,530,10,{color:C.muted});
+ }
+
+ function drawOrders(){
+  if(!roof.qty)return;
+  const widths=[180,82,83,56,46,85],right=[2,3,4];
+  function start(){
+   page('Cut list','Roof and canopy panels');
+   txt(material(roof),40,105,12,{bold:true,maxWidth:530});
+   body(roof.settings.width+'" coverage    /    '+roof.settings.maxLength+' ft limit    /    '+roof.settings.allowance+'" end allowance    /    '+roof.qty+' total panels',40,127);
+   return row(153,['Plane','Panels','Order length','Inches','Qty','Check'],widths,{head:true,right,h:25});
+  }
+  let y=start(),i=0;
+  for(const r of roof.surfaces)for(const g of r.groups){
+   if(y>690)y=start();
+   y=row(y,[r.name,g.numbers,feet(g.inches/12),g.inches,g.qty,g.oversize?'Over limit':'Within limit'],widths,{h:23,shade:i++%2===0,right,strong:[4],emphasis:g.oversize?[5]:[]});
+  }
+  if(y>610){page('Cut list','Roof panel totals');y=100;}
+  line(40,y,572,y);
+  txt('Total roof blanks',40,y+12,11,{bold:true});txt(num(totalFeet(roof))+' linear ft   /   '+num(summary.orderArea)+' sq ft',572,y+12,11,{bold:true,align:'right'});
+  y=wrap('Order lengths use each strip’s longest downslope run and round up to whole inches. '+(schedule.matched?'Required lengths within 1 inch on a single surface can share the longer order length. ':'')+'No offcut reuse or engineered laps are assumed.',40,y+37,528,10,{color:C.muted})+18;
+  const edgeRows=Object.entries(edges).filter(([k,n])=>n>0);
+  if(edgeRows.length){
+   if(y+edgeRows.length*20+90>735){page('Cut list','Roof edge measurements');y=100;}
+   tag('ROOF EDGE MEASUREMENTS',40,y);
+   y=row(y+19,['Edge type','Linear feet','Length'],[244,124,164],{head:true,right:[1,2]});
+   for(const [i,[type,n]] of edgeRows.entries())y=row(y,[type,num(n,2),feet(n)],[244,124,164],{right:[1,2],shade:i%2===0,h:20});
+   y=wrap('Shared edges count once. Edge lengths are not trim order quantities.'+(edges.Unlabeled?' Confirm the unlabeled edges before ordering.':''),40,y+9,530,9.8,{color:C.muted})+15;
+  }
+  if(y<650&&wall.qty){
+   line(40,y,572,y);tag('SIDING',40,y+14);body(wall.qty+' wall panels are listed separately by wall with full-height order lengths.',40,y+33);
+  }
+ }
+ function drawNotes(){
+  const parts=state.building?.parts||[];
+  const notes=[...new Set(parts.flatMap(p=>p.planSource?.notes||[]))];
+  const details=trim.totals||[],warnings=trim.warnings||[];
+  if(!notes.length&&!details.length&&!warnings.length&&!wall.qty)return;
+  page('Field review','Materials and field checks');
+  let y=102;
+  const space=n=>{if(y+n>730){page('Field review','Field checks, continued');y=105;}};
+  const section=label=>{space(42);tag(label,40,y);y+=18;};
+  function paragraph(s,c=C.ink){
+   const lines=linesFor(s,513,10.5,false);space(Math.min(95,lines.length*14+8));
+   for(const [i,t] of lines.entries()){
+    space(15);
+    if(i===0)rect(41,y+3,5,5,c===C.alert?C.alert:C.teal);
+    txt(t,56,y,10.5,{color:c});y+=14;
+   }
+   y+=8;
+  }
+  if(wall.qty){
+   section('WALL PANEL TOTALS');
+   const widths=[197,65,89,91,90],right=[1,2,3,4];
+   const head=()=>{y=row(y,['Wall','Qty','Net sq ft','Blank sq ft','Linear ft'],widths,{head:true,right});};
+   head();
+   for(const [i,r] of layout.rows.entries()){
+    if(y>694){space(50);head();}
+    const lf=r.panels.reduce((n,p)=>n+p.length,0);
+    y=row(y,[r.name,r.count,num(r.area),num(lf*wall.settings.width/12),num(lf)],widths,{right,shade:i%2===0});
+   }
+   space(30);line(40,y,572,y);y=row(y,['All walls',wall.qty,num(layout.area),num(layout.orderArea),num(totalFeet(wall))],widths,{right,strong:[0,1,2,3,4],h:24})+16;
+  }
+  if(details.length){
+   section('TRIM   /   '+trim.settings.stockLength+' FT STOCK');
+   const w=[225,85,106,116],right=[1,2,3];
+   y=row(y,['Trim','Runs','Linear feet','Stock pieces'],w,{head:true,right});
+   for(const [i,t] of details.entries()){space(24);y=row(y,[t.kind,t.runs,num(t.length,2),t.pieces],w,{shade:i%2===0,right});}
+   y+=12;
+   paragraph('Stock rounds up per run. Allow separately for laps and field cuts.');
+  }else paragraph('Trim is not included in these panel quantities. Verify trim locations, hems, laps and allowances separately.');
+  for(const w of warnings)paragraph(w,C.alert);
+  for(const r of layout.rows)if(r.cutReview)paragraph('Review '+r.name+' before ordering. Check the wall profile and openings.',C.alert);
+  if(notes.length){y+=8;section('SOURCE DRAWINGS AND MODEL ASSUMPTIONS');for(const t of notes)paragraph(t);}
+  if(y>625)space(110);
+  y+=8;line(40,y,572,y);y+=14;
+  section('BEFORE ORDERING');
+  paragraph('Confirm measurements against the site and current drawings. Have the fabricator verify panel lengths, material availability and installation details. This report is a planning estimate.');
+  if(!quote.rows.length)paragraph('No pricing has been entered. Quantities exclude costs for materials, labor and taxes.',C.muted);
+ }
+ function drawStripDetails(){
+  // Fitted end heights and the opening intersections use the same inch coordinates as the wall sheets.
+  for(const r of layout.rows){
+   const groups=[];
+   for(const p of r.panels){
+    const rows=[];
+    for(const c of p.cutouts){
+     rows.push([c.kind,inch(c.xInches),inch(c.xInches+c.widthInches),inch(c.yInches),inch(c.headLeftInches),inch(c.headRightInches)]);
+    }
+    if(!rows.length)rows.push(['None','-','-','-','-','-']);
+    groups.push({p,rows});
+   }
+   if(!groups.length)continue;
+   // Keep each strip together, balancing the rows across the minimum sheet count.
+   function pack(capacity){
+    const pages=[];
+    let current=[],used=0;
+    for(const g of groups){
+     for(let j=0;j<g.rows.length;j+=36){
+      const batch=g.rows.slice(j,j+36);
+      if(used+batch.length>capacity&&current.length){pages.push(current);current=[];used=0;}
+      current.push({...g,rows:batch});used+=batch.length;
+     }
+    }
+    if(current.length)pages.push(current);
+    return pages;
+   }
+   let layouts=pack(36);
+   if(layouts.length>1){
+    for(let size=35;size>0;size--){
+     const trial=pack(size);
+     if(trial.length>layouts.length)break;
+     layouts=trial;
+    }
+   }
+   for(const [i,list] of layouts.entries()){
+    page('Wall cut details',r.name);
+    const first=list[0].p.stripNumber,last=list.at(-1).p.stripNumber;
+    tag((first===last?'STRIP '+first:'STRIPS '+first+'-'+last)+'    /    ALL DIMENSIONS IN INCHES',40,101);
+    txt('Sheet '+(i+1)+' of '+layouts.length,572,101,9,{align:'right',color:C.muted});
+    wrap('Measure from the lower left of each installed strip. X is the offset from the left edge. Sill and head are heights above the base. L and R identify the two ends of the strip or opening.',40,119,532,9.6,{color:C.muted});
+    const widths=[39,44,57,57,87,44,44,44,58,58],right=[1,2,3,5,6,7,8,9];
+    const lineHeight=Math.min(20,518/list.reduce((sum,g)=>sum+g.rows.length,0));
+    let y=row(154,['Strip','Width','Top L','Top R','Opening','X left','X right','Sill','Head L','Head R'],widths,{head:true,right,h:20});
+    for(const [j,g] of list.entries()){
+     const p=g.p,left=inch(p.profilePoints[0].y),rightTop=inch(p.profilePoints.at(-1).y);
+     for(const [index,values] of g.rows.entries()){
+      const leading=index===0?[p.stripNumber,inch(p.installedWidthInches),left,rightTop]:['','','',''];
+      y=row(y,[...leading,...values],widths,{right,shade:j%2===0,strong:[0],h:lineHeight,emphasis:p.oversize||p.cutReview?[0]:[]});
+     }
+    }
+    line(40,y,572,y);
+    wrap('Top heights describe the fitted panel. Use the wall elevation for order lengths. Verify each opening, profile change and angled cut on site before cutting.',40,y+9,530,9.2,{color:C.muted});
+   }
+  }
+ }
+ function drawQuote(){
+  let y;
+  const widths=[180,250,102],right=[2];
+  function next(){
+   page('Estimate',state.quote.number?'Quote '+state.quote.number:'Project estimate');
+   const details=[state.customer.company,state.customer.name,state.customer.email,state.customer.phone].filter(Boolean).join('  /  ');
+   y=105;
+   for(const s of [title,details,state.address,[state.quote.date,state.quote.validUntil?'Valid through '+state.quote.validUntil:''].filter(Boolean).join('  /  ')].filter(Boolean)){
+    y=wrap(s,40,y,531,10.6)+4;
+   }
+   y+=12;y=row(y,['Description','Basis','Amount'],widths,{head:true,right});
+  }
+  next();
+  for(const [i,q] of quote.rows.entries()){
+   if(y>686)next();
+   y=row(y,[q.description,q.detail,money(q.amount)],widths,{right,h:24,shade:i%2===0});
+  }
+  if(!quote.rows.length)y=wrap('Pricing has not been entered. No total is available.',40,y+20,530,11)+18;
+  else {
+   if(y>600)next();
+   for(const [label,value] of [['Subtotal',quote.subtotal],['Tax ('+state.quote.taxRate+'%)',quote.tax],['Total',quote.total]]){
+    y=row(y,['',label,money(value)],widths,{h:23,right,strong:[1,2]});
+   }
+   y=wrap('Only the items listed above are priced. Wall material is excluded unless listed as an additional item.',40,y+14,530,10,{color:C.muted})+16;
+  }
+  for(const s of linesFor(state.quote.notes,531,10,false)){
+   if(y>704){page('Estimate','Quote notes');y=105;}
+   txt(s,40,y,10);y+=14;
+  }
+ }
+ progress('Laying out measurements and cut lists…');
+ const index=[];
+ function section(name,draw){
+  const start=doc.getPageCount()+1;draw();
+  const end=doc.getPageCount();if(end>=start)index.push([name,start,end]);
+ }
+ if(mode!=='quote'){
+  section('Overview',()=>{coverPage();if(images.length)viewPage();});
+  if(opt.measurements)section('Roof plan',roofPlan);
+  if(opt.material){
+   section('Order quantities',()=>{drawOrders();drawNotes();});
+   if(wall.qty)section('Wall elevations',()=>drawWallPages(ctx,schedule));
+   if(wall.qty&&opt.panels)section('Strip details',drawStripDetails);
+  }
+ }
+ if(mode==='quote'||(mode==='full'&&(quote.rows.length||state.quote.notes||state.quote.number||Object.values(state.customer).some(Boolean))))section('Estimate',drawQuote);
+ const reportPages=doc.getPages();
+ if(includePlans){
+  progress('Adding the original blueprint sheets…');
+  const plans=await lib.PDFDocument.load(await getPlanBytes(),{updateMetadata:false});
+  const pages=await doc.copyPages(plans,plans.getPageIndices());
+  section('Source drawings',()=>{for(const p of pages)doc.addPage(p);});
+ }
+ if(cover){
+  sheet=cover;
+  index.forEach(([name,start,end],i)=>{
+   const col=i%3,x=40+col*180,y=650+Math.floor(i/3)*19;
+   txt(name,x,y,9.5,{bold:true,maxWidth:121});
+   txt(start===end?String(start):start+'-'+end,x+154,y,9.5,{color:C.teal,align:'right',bold:true});
+  });
+ }
+ const n=doc.getPageCount();
+ reportPages.forEach((p,i)=>{
+  sheet=p;
+  line(40,749,572,749,C.rule);
+  txt(title,40,761,8.6,{bold:true,maxWidth:226});
+  txt('Taylor Metal Roof Planner',306,761,8.6,{align:'center',color:C.muted});
+  txt('Page '+(i+1)+' of '+n,572,761,8.6,{align:'right',color:C.muted});
+ });
+ progress('Saving '+n+' pages…');
+ const bytes=await doc.save({objectsPerTick:110});
+ return {bytes,n};
+}
+
+async function getPlanBytes(){return pdfBytes || (pdfBytes=await readShared('plans'));}
+let pdfRunning=false;
+async function downloadProjectPDF(input,mode,includePlans){
+ if(pdfRunning)return;
+ pdfRunning=true;
+ const box=document.createElement('dialog');
+ box.id='pdfProgress';
+ box.setAttribute('aria-labelledby','pdfState');
+ box.innerHTML='<h2 id="pdfState">Creating PDF</h2><p role="status" id="pdfMessage"></p><div class="pdf-buttons"><a hidden id="pdfAgain">Save PDF again</a><button hidden id="pdfShareFile">Share PDF</button><button id="pdfClose" type="button" disabled>Close</button></div>';
+ document.body.append(box);
+ let objectURL;
+ const close=el('pdfClose'),again=el('pdfAgain'),send=el('pdfShareFile');
+ const update=text=>el('pdfMessage').textContent=text;
+ box.onkeydown=e=>e.stopPropagation();
+ // The close event fires on a later frame. Clear the IDs before a second export can start.
+ const dismiss=()=>{box.close();box.remove();};
+ close.onclick=dismiss;
+ box.oncancel=e=>{e.preventDefault();if(!pdfRunning)dismiss()};
+ box.onclose=()=>{box.remove();if(objectURL)setTimeout(()=>URL.revokeObjectURL(objectURL),60000);};
+ box.showModal();
+ try{
+  const {bytes,n}=await buildProjectFile(input,mode,includePlans,update);
+  const name=(input.state.quote.projectName||'Roof Planner').replace(/[\\/:*?"<>|\x00-\x1f]/g,' ').trim().slice(0,90)||'Roof Planner';
+  const suffix={quote:'Quote',views:'Model Views',panels:'Panel Layout',material:'Material List',full:'Complete Project'}[mode]||'Report';
+  const fileName=name+' - '+suffix+'.pdf';
+  const file=new File([bytes],fileName,{type:'application/pdf'});
+  objectURL=URL.createObjectURL(file);
+  again.href=objectURL;again.download=fileName;again.hidden=false;
+  el('pdfState').textContent='PDF ready';
+  const size=file.size<104858?Math.ceil(file.size/1024)+' KB':(file.size/1048576).toFixed(1)+' MB';
+  update(n+(n===1?' page':' pages')+'  /  '+size+'. Check your downloads for '+fileName+'.'+(includePlans?' The original blueprint sheets are included.':''));
+  again.click();
+  if(navigator.share&&navigator.canShare?.({files:[file]})){
+   send.hidden=false;send.onclick=async()=>{
+    try{await navigator.share({files:[file],title:name})}catch(err){if(err.name!=='AbortError')update('Use Save PDF again and attach the file to your message.');}
+   };
+  }
+ }catch(e){
+  el('pdfState').textContent='Could not create PDF';
+  update(e?.message?.startsWith('Add roof')?e.message:'Check the internet connection and try again in a current browser. Your edits are still here.');
+  console.error('Project PDF export failed',e?.name,String(e?.message||'').split('#')[0].slice(0,160));
+ }finally{
+  pdfRunning=false;close.disabled=false;close.focus();
+ }
+}
+
 // The shared document stays in this tab. Only the rendering copy goes to PDF.js.
 function setupSheets({getBytes, getReader, fileName, title}) {
   const dialog = document.createElement('dialog');
@@ -5303,7 +6125,7 @@ el('shareName').textContent=title;
 let pdfBytes;
 setupSheets({
   getReader:sharedReader,
-  getBytes:async()=>pdfBytes || (pdfBytes=await readShared('plans')),
+  getBytes:getPlanBytes,
   fileName:title.replace(/[^a-zA-Z0-9 _-]/g,'').toUpperCase()+'.pdf',title:'Original blueprints'
 });
 el('shareRetry').hidden=true;
