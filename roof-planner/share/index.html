@@ -712,6 +712,57 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 .trim-options{border:1px solid var(--line);border-radius:6px;margin:8px 0 14px;padding:8px 12px}.trim-options .check{min-height:40px}#trimTotals details{margin-top:8px}#trimForm input:disabled{opacity:.55}
 
+/* Combined roof and wall cut list */
+#dialog:has(#panelSchedule){width:min(94vw,888px);max-width:none;max-height:92dvh;padding:0 22px 16px;scrollbar-color:#365d76 #0b2236}
+#dialog:has(#panelSchedule) .dialog-head{padding:16px 0 10px}
+#dialog:has(#panelSchedule) .dialog-head h2{margin:0}
+#dialog:has(#panelSchedule) #closeDialog{min-width:42px;min-height:42px}
+#panelSchedule{font-size:.94rem;line-height:1.45;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#panelSchedule [hidden]{display:none!important}
+#panelSchedule .cl-bar,#panelSchedule .cl-filters,#panelSchedule .cl-title,#panelSchedule .cl-wall-head,#panelSchedule .cl-pick{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#panelSchedule .cl-bar{position:sticky;top:0;z-index:1;background:#0b2236;padding:8px 0 12px;border-bottom:1px solid #38576d;flex-wrap:wrap}
+#panelSchedule button{min-height:42px;font-weight:550}
+#panelSchedule button:focus-visible,#panelSchedule select:focus-visible{outline:2px solid #6edafb;outline-offset:2px}
+#panelSchedule .cl-filters{gap:4px}
+#panelSchedule .cl-filters button{border-color:transparent;background:transparent}
+#panelSchedule .cl-filters b{margin-left:4px;font-weight:700;color:#84defc}
+#panelSchedule button[aria-pressed=true],#panelSchedule .cl-filters button:hover{background:#143f55;border-color:#53c9f0}
+#panelSchedule .cl-export{color:#082840;background:#68d9fa;font-weight:700}
+#panelSchedule .cl-title{margin:18px 0 4px;font-size:1.1rem;font-weight:700}
+#panelSchedule h3,#panelSchedule h4{font-size:inherit;margin:0}
+#panelSchedule .cl-title span{color:#89e3ff;white-space:nowrap}
+#panelSchedule p{margin:4px 0;font-size:.89rem;color:#bfd3e2}
+#panelSchedule .cl-spec{color:#fff;font-weight:550}
+#panelSchedule table{width:100%;table-layout:fixed;margin:8px 0 0}
+#panelSchedule th,#panelSchedule td{padding:7px 8px;vertical-align:middle}
+#panelSchedule thead th{background:#132f46;color:#a1e5ff}
+#panelSchedule tbody th{font-weight:500;color:#e5f3fc}
+#panelSchedule tr>:first-child{width:38%}
+#panelSchedule tr>:nth-child(2){width:22%}
+#panelSchedule tr>:nth-child(3){width:12%;text-align:right;padding-right:16px;font-weight:700}
+#panelSchedule .cl-warn{color:#ffcf86;font-weight:650}
+#panelSchedule .cl-walls{margin-top:20px;padding-top:1px;border-top:1px solid #4b6e85}
+#panelSchedule .cl-pick{justify-content:flex-start;width:100%;color:#f3faff;margin:12px 0}
+#panelSchedule .cl-pick select{max-width:380px;min-width:0;flex:1}
+#panelSchedule .cl-wall-head{margin-top:18px}
+#panelSchedule .cl-wall-head span{color:#a9c9dd;font-weight:500;white-space:nowrap}
+#panelSchedule .cl-wall-head button{flex:none;color:#a1e5ff;padding:6px 11px}
+#panelSchedule .cl-note{margin:18px 0 0}
+@media(max-width:600px){
+ #dialog:has(#panelSchedule){padding:0 12px 16px;width:100vw;max-height:96dvh}
+ #panelSchedule .cl-bar{position:static;gap:6px}
+ #panelSchedule button,#panelSchedule select{min-height:44px}
+ #panelSchedule .cl-bar>*{width:100%}
+ #panelSchedule .cl-filters button{padding:6px 3px;flex:1;white-space:nowrap}
+ #panelSchedule .cl-filters b{margin-left:0}
+ #panelSchedule th,#panelSchedule td{padding:7px 4px;line-height:1.3}
+ #panelSchedule tr>:first-child{width:32%}
+ #panelSchedule tr>:nth-child(2){width:25%}
+ #panelSchedule tr>:nth-child(3){width:13%;padding-right:6px}
+ #panelSchedule .cl-title{font-size:1rem}
+ #panelSchedule .cl-wall-head span{display:block}
+}
+
 .preview-files{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 12px;background:#0d2234;color:#ceeaf5}.preview-files button{padding:6px 10px}.preview-files .note{font-size:12px}#preview-error{margin:0;color:#ffcba8}#shareGate{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#091c2d;z-index:9999}
 #shareGate>div{max-width:31rem}#shareGate b,#shareBar small{font-size:.75rem;letter-spacing:.12em;color:#5adaff;font-weight:650}
 #shareGate h1{font-size:1.75rem;margin:.7rem 0}#shareGate p{color:#bfd3e1;line-height:1.55}
@@ -830,12 +881,12 @@ body:has(#sheetDialog[open]){overflow:hidden}
   <button id="shareMode" type="button" aria-expanded="false" aria-controls="steps">Full planner</button>
 </div>
 <div id="shareStats">
-  <div><span>Sloped roof area</span><b><span data-metric="slopeArea"></span> ft²</b></div>
-  <div><span>Roof planes</span><b data-metric="count"></b></div>
+  <div><span>Roof area · <span data-metric="count"></span> planes</span><b><span data-metric="slopeArea"></span> ft²</b></div>
   <div><span>Roof panels</span><b data-metric="panelCount"></b></div>
-  <div><span>Longest cut</span><b data-metric="longest"></b></div>
+  <div><span>Wall panels</span><b id="shareWallQty"></b></div>
+  <div><span>Longest roof cut</span><b data-metric="longest"></b></div>
   <div class="shareCheck"><strong id="shareWarning"></strong><span>Verify dimensions before ordering.</span></div>
-  <button id="shareCuts" type="button">Cut list</button>
+  <button id="shareCuts" type="button">Cut list <span id="shareAllQty"></span></button>
   <button id="shareSave" type="button">Save project</button>
 </div>
 <dialog id="shareLinkBox" aria-labelledby="copyTitle"><h2 id="copyTitle">Original project link</h2>
@@ -878,6 +929,7 @@ async function getWebGLViewer(){
  return use('roof3d');
 }
 factories["app"]=function(){
+const {panelSchedule,showPanelCutList,cutListCsv}=use("panel-cut-list");
 const {previewWorkshop}=use("preview-workshop");
 const {roofEdgeKey,connectedRoofs,FT,project,unproject,area,distance,validPolygon,planeData,panelLayout,summarize,axes,resizeEdgeEndpoint,junctionReport,vertexJunctionReport,solvePlaneJunctions,gableHouseTemplate}=use("geometry");
 const {createProjectState,snapshotProject,parseProject,REPORT_EDGE_TYPES}=use("project");
@@ -983,7 +1035,18 @@ function render(){
  for(const wall of getWalls(state)){const a=unproject(wall.a,state.origin),b=unproject(wall.b,state.origin),line=L.polyline([lat(a),lat(b)],{color:'#edc383',weight:5,interactive:false}).bindTooltip(esc(wall.name)+' · click to add door/window').addTo(shapes),hit=L.polyline([lat(a),lat(b)],{color:'#edc383',weight:22,opacity:0,interactive:step!==2&&step!==3}).addTo(shapes);hit.on('click',e=>{L.DomEvent.stopPropagation(e);const p=project(e.latlng,state.origin),dx=wall.b.x-wall.a.x,dy=wall.b.y-wall.a.y,t=Math.max(0,Math.min(1,((p.x-wall.a.x)*dx+(p.y-wall.a.y)*dy)/(dx*dx+dy*dy)));document.dispatchEvent(new CustomEvent('wall-picked',{detail:{wallId:wall.id,offset:t*wall.widthFeet}}))})}
  updateMetrics();$('#outlines').innerHTML=state.outlines.length?state.outlines.map(o=>`<button class="plane ${o.id===selectedOutline?'active':''}" data-outline="${o.id}"><span><strong>${esc(o.name)}</strong><small>Snap guide · excluded from 3D and takeoff</small></span></button>`).join(''):'<p class="empty">Auto-outline creates a snap guide, not a roof plane.</p>';$$('[data-outline]').forEach(b=>b.onclick=()=>{selected=null;selectedEdge=null;selectedOutline=b.dataset.outline;render();updateEditor()});$('#outlineCount').textContent=state.outlines.length;$('#planes').innerHTML=summary.rows.length?summary.rows.map(r=>`<button class="plane ${r.face.id===selected?'active':''}" data-id="${r.face.id}"><span><strong>${esc(r.face.name)}</strong><small>${esc(r.face.type)} · ${r.face.pitch}/12 · ${r.face.bearing}°</small></span><em>${num(r.surface/FT**2)} ft²</em></button>`).join(''):'<p class="empty">Draw individual roof planes inside the outline.</p>';$$('.plane[data-id]').forEach(b=>b.onclick=()=>select(b.dataset.id));$('#planeCount').textContent=state.faces.length;$('#faceEditor').hidden=!face();$('#undo').disabled=!history.length&&!draft.length;updateEdgeEditor();if(view==='three')render3D();
 }
-function updateMetrics(){for(const [id,val]of Object.entries({flatArea:num(summary.flat,1),slopeArea:num(summary.surface,1),squares:num(summary.surface/100,2),count:state.faces.length,panelCount:summary.count,longest:feet(summary.longest),orderArea:num(summary.orderArea,1)+' sq ft',cutWaste:summary.orderArea?num(Math.max(0,(summary.orderArea-summary.surface)/summary.orderArea*100),1)+'%':'0%'}))$('#'+id).textContent=val;$('#lengthWarning').hidden=!summary.oversize;$('#lengthWarning').textContent=`${summary.oversize} panels exceed your ${state.settings.maxLength} ft maximum. They are flagged in the cut list. Increase the limit or have a fabricator design end laps.`;const edgeJoins=junctionReport(state.faces,state.origin),vertexJoins=vertexJunctionReport(state.faces,state.origin),joins=[...edgeJoins,...vertexJoins],bad=joins.filter(j=>j.status!=='aligned'),aligned=joins.length-bad.length,detail=bad.slice(0,3).map(j=>j.kind==='vertex'?`${j.faces.map(face=>face.name).join(' / ')} shared corner`:`${j.left.face.name} ↔ ${j.right.face.name} (${j.left.face.edges[j.left.index]||'edge'} / ${j.right.face.edges[j.right.index]||'edge'})`).map(esc).join('; ');$('#junctionStatus').innerHTML=state.faces.length<2?'<div class="junction neutral"><b>3D junctions</b><span>Add adjoining planes to validate shared edges.</span></div>':connectedRoofs(state.faces).length<2?'<div class="junction neutral"><b>Separate roof levels</b><span>Each canopy keeps its own height. Overlapping roof areas include the lower covers under the overhang.</span></div>':!joins.length?`<div class="junction warning"><b>No shared plane edges</b><span>Move adjoining corners or edges within ${num(state.settings.snapTolerance??6,1)} inches, then reconcile the junctions.</span></div>`:bad.length?`<div class="junction danger"><b>${bad.length} unresolved 3D junction${bad.length===1?'':'s'}</b><span>${aligned} aligned. Check: ${detail}. Pitch and dimensions were left unchanged where a bounded mathematical solution was unavailable.</span></div>`:`<div class="junction good"><b>${aligned} aligned 3D junction${aligned===1?'':'s'}</b><span>Shared edges and multi-plane corners agree within 1 inch in 3D.</span></div>`;const totals=getEdgeTotals();$('#edgeSummary').innerHTML=`<div class="edge-summary-title"><h2>Roof-edge totals</h2><small>linear feet</small></div>${REPORT_EDGE_TYPES.map(type=>`<div class="${totals[type]?'':'edge-total-zero'}"><span style="color:${colors[type]}">${type}</span><b>${feet(totals[type])}</b></div>`).join('')}`}
+function updateMetrics(){
+ try{
+  const walls=use('wall-panels').wallPanelLayout(state);
+  $('#shareWallQty').textContent=walls.count;
+  $('#shareAllQty').textContent='· '+(summary.count+walls.count);
+  $('#shareWallQty').dataset.warning=walls.oversize?walls.oversize+' wall panels exceed '+walls.settings.maxLength+' ft limit':walls.rows.some(r=>r.cutReview)?'Review wall cuts':'';
+ }catch{
+  $('#shareWallQty').textContent='Check walls';
+  $('#shareAllQty').textContent='';
+  $('#shareWallQty').dataset.warning='Review wall settings';
+ }
+for(const [id,val]of Object.entries({flatArea:num(summary.flat,1),slopeArea:num(summary.surface,1),squares:num(summary.surface/100,2),count:state.faces.length,panelCount:summary.count,longest:feet(summary.longest),orderArea:num(summary.orderArea,1)+' sq ft',cutWaste:summary.orderArea?num(Math.max(0,(summary.orderArea-summary.surface)/summary.orderArea*100),1)+'%':'0%'}))$('#'+id).textContent=val;$('#lengthWarning').hidden=!summary.oversize;$('#lengthWarning').textContent=`${summary.oversize} panels exceed your ${state.settings.maxLength} ft maximum. They are flagged in the cut list. Increase the limit or have a fabricator design end laps.`;const edgeJoins=junctionReport(state.faces,state.origin),vertexJoins=vertexJunctionReport(state.faces,state.origin),joins=[...edgeJoins,...vertexJoins],bad=joins.filter(j=>j.status!=='aligned'),aligned=joins.length-bad.length,detail=bad.slice(0,3).map(j=>j.kind==='vertex'?`${j.faces.map(face=>face.name).join(' / ')} shared corner`:`${j.left.face.name} ↔ ${j.right.face.name} (${j.left.face.edges[j.left.index]||'edge'} / ${j.right.face.edges[j.right.index]||'edge'})`).map(esc).join('; ');$('#junctionStatus').innerHTML=state.faces.length<2?'<div class="junction neutral"><b>3D junctions</b><span>Add adjoining planes to validate shared edges.</span></div>':connectedRoofs(state.faces).length<2?'<div class="junction neutral"><b>Separate roof levels</b><span>Each canopy keeps its own height. Overlapping roof areas include the lower covers under the overhang.</span></div>':!joins.length?`<div class="junction warning"><b>No shared plane edges</b><span>Move adjoining corners or edges within ${num(state.settings.snapTolerance??6,1)} inches, then reconcile the junctions.</span></div>`:bad.length?`<div class="junction danger"><b>${bad.length} unresolved 3D junction${bad.length===1?'':'s'}</b><span>${aligned} aligned. Check: ${detail}. Pitch and dimensions were left unchanged where a bounded mathematical solution was unavailable.</span></div>`:`<div class="junction good"><b>${aligned} aligned 3D junction${aligned===1?'':'s'}</b><span>Shared edges and multi-plane corners agree within 1 inch in 3D.</span></div>`;const totals=getEdgeTotals();$('#edgeSummary').innerHTML=`<div class="edge-summary-title"><h2>Roof-edge totals</h2><small>linear feet</small></div>${REPORT_EDGE_TYPES.map(type=>`<div class="${totals[type]?'':'edge-total-zero'}"><span style="color:${colors[type]}">${type}</span><b>${feet(totals[type])}</b></div>`).join('')}`}
 function updateEditor(){const f=face();$('#faceEditor').hidden=!f;if(!f)return;$('#faceName').value=f.name;$('#faceType').value=f.type;$('#pitch').value=f.pitch;$('#bearing').value=f.bearing;$('#eaveHeight').value=f.eave;$('#bearingValue').textContent=`${f.bearing}° ${['N','NE','E','SE','S','SW','W','NW'][Math.round(f.bearing/45)%8]}`}
  for(const [id,key,min,max]of [['pitch','pitch',0,24],['bearing','bearing',0,359],['eaveHeight','eave',0,200]])$('#'+id).onchange=e=>{const f=face(),n=Number(e.target.value);if(!f)return;if(e.target.value===''||!Number.isFinite(n)||n<min||n>max){updateEditor();return toast(`Enter a value from ${min} to ${max}.`)}checkpoint();f[key]=n;solveConnected();render();updateEditor()};$('#bearing').oninput=e=>$('#bearingValue').textContent=e.target.value+'°';$$('[data-bearing]').forEach(b=>b.onclick=()=>{if(!face())return;checkpoint();face().bearing=+b.dataset.bearing;solveConnected();render();updateEditor()});$('#faceName').onchange=e=>{if(!face())return;checkpoint();face().name=e.target.value.trim()||'Roof plane';render();updateEditor()};$('#faceType').onchange=e=>{if(!face())return;checkpoint();face().type=e.target.value;render()};$('#deletePlane').onclick=()=>{if(!face())return;checkpoint();state.faces=state.faces.filter(f=>f.id!==selected);selected=state.faces.at(-1)?.id||null;render();updateEditor();toast('Plane deleted. Use Undo to restore it.')};
 const titles=['Find your roof','Label and measure roof lines','Set each plane’s pitch','Review your measurements','Lay out metal panels'],instructions=['Find the building, create an overall outline, then draw each roof plane inside it.','Click a roof line to highlight it, then assign its type or enter a field-measured length.','Select a plane, enter its pitch, and point the downslope arrow toward its eave.','Check plane dimensions and pitched-plane junction status before relying on the model.','Choose effective coverage and cut-length limits. The layout runs along each plane’s slope.'];
@@ -1287,8 +1350,18 @@ function confirmReplacement(message,action){
   prompt.showModal();
  });
 }
-function showDialog(title,html){$('#dialogTitle').textContent=title;$('#dialogContent').innerHTML=html;$('#dialog').showModal()}$('#closeDialog').onclick=()=>$('#dialog').close();$('#cutList').onclick=()=>showDialog('Panel cut list',summary.count?`<p>${summary.count} panels · ${state.settings.width}″ effective coverage. Order lengths include ${state.settings.allowance}″ total end allowance. ${state.settings.groupPanelLengths?'Within each roof plane, compatible blanks share the longer whole-inch length.':'Each blank rounds up to a whole inch.'}</p><table><thead><tr><th>Plane</th><th>Length</th><th>Qty</th><th>Check</th></tr></thead><tbody>${cutGroups().map(p=>`<tr><td>${esc(p.name)}</td><td>${feet(p.length)}</td><td>${p.qty}</td><td>${p.oversize?'Exceeds max length':'Within length limit'}</td></tr>`).join('')}</tbody></table><p>Conservative rectangular blanks. Field verification and fabricator review required; no offcut nesting or engineered laps.</p>`:'<p>Draw a roof plane first. Its cut lengths will appear here.</p>');
-$('#exportCSV').onclick=()=>{if(!summary.count)return toast('Draw a plane before exporting cuts.');const csvCell=s=>'"'+String(s).replace(/^[=+@-]/,"'").replace(/"/g,'""')+'"';const csv=['Plane,Coverage width (in),Length (ft),Quantity,Status',...cutGroups().map(p=>[csvCell(p.name),state.settings.width,p.length.toFixed(4),p.qty,p.oversize?'EXCEEDS MAX LENGTH':'FIELD VERIFY'].join(','))].join('\r\n');download('taylor-panel-cuts.csv',csv,'text/csv');toast('Cut list downloaded.')};
+function showDialog(title,html){$('#dialogTitle').textContent=title;$('#dialogContent').innerHTML=html;$('#dialog').showModal()}$('#closeDialog').onclick=()=>$('#dialog').close();
+function exportCuts(schedule){
+ if(!schedule.total)return toast('Add a roof or wall before exporting cuts.');
+ download('taylor-panel-cuts.csv',cutListCsv(schedule),'text/csv;charset=utf-8');
+ toast('Downloaded '+schedule.total+' roof and wall panel cuts.');
+}
+function withPanelSchedule(run){
+ try{run(panelSchedule(state,summary))}
+ catch(e){toast('Could not prepare panel cuts. '+e.message)}
+}
+$('#cutList').onclick=()=>withPanelSchedule(schedule=>showPanelCutList({state,schedule,showDialog,exportCuts}));
+$('#exportCSV').onclick=()=>withPanelSchedule(exportCuts);
 $('#exportPlan').onclick=()=>{if(!state.faces.length)return toast('Draw a roof plane first.');const pts=state.faces.flatMap(f=>f.points.map(p=>project(p,state.origin))),minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y)),maxY=Math.max(...pts.map(p=>p.y)),scale=Math.min(800/(maxX-minX),570/(maxY-minY)),xy=p=>({x:100+(p.x-minX)*scale,y:100+(maxY-p.y)*scale}),pair=p=>{const q=xy(p);return `${q.x},${q.y}`};let content='';for(const r of summary.rows){content+=`<polygon points="${r.points.map(pair).join(' ')}" fill="${state.settings.color}" fill-opacity=".4" stroke="#156587" stroke-width="2"/>`;if($('#showPanels').checked)for(const p of r.panels)content+=`<polygon points="${p.polygon.map(pair).join(' ')}" fill="none" stroke="#336f87" stroke-width=".7"/>`;const c=xy({x:r.points.reduce((s,p)=>s+p.x,0)/r.points.length,y:r.points.reduce((s,p)=>s+p.y,0)/r.points.length});content+=`<text x="${c.x}" y="${c.y}" text-anchor="middle" font-size="14">${esc(r.face.name)} · ${r.face.pitch}/12 · ${num(r.surface/FT**2)} ft²</text>`}for(const e of edgeRecords()){const a=xy(project(e.a,state.origin)),b=xy(project(e.b,state.origin));content+=`<text x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2-5}" text-anchor="middle" font-size="12" paint-order="stroke" stroke="white" stroke-width="4" fill="#0b263b">${e.type} ${feet(e.length)}</text>`}const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="800" viewBox="0 0 1000 800"><rect width="1000" height="800" fill="#f1f7fa"/><g font-family="Arial" fill="#09273a"><text x="40" y="40" font-size="23">Taylor Metal — Measured roof plan</text><text x="40" y="65" font-size="14">${esc($('#address').value)} · North ↑</text>${content}<text x="40" y="730" font-size="16">Plan: ${num(summary.flat,1)} ft² · Sloped: ${num(summary.surface,1)} ft² · Panels: ${summary.count}</text><text x="40" y="765" font-size="12">Aerial estimate — verify on site. Geography is preserved in the accompanying saved project JSON.</text></g></svg>`;download('taylor-measured-roof.svg',svg,'image/svg+xml');toast('Measured plan downloaded with dimensions.')};
 $('#help').onclick=()=>showDialog('Outline a roof, then build its planes','<ol><li><b>Find your roof:</b> start typing an address and choose a suggested match. The imagery is Esri aerial imagery, not Google.</li><li><b>Create the boundary:</b> choose Auto-outline and click the building. This creates an overall snap guide only. It is never counted as a roof plane.</li><li><b>Draw roof planes:</b> choose Draw plane and click each surface inside the outline. Corners snap to nearby outline segments, outline corners, and existing plane geometry.</li><li><b>Refine:</b> select an outline or plane and drag its corners. Click a plane midpoint to add a corner. Right-click a plane corner to remove it. Undo restores edits.</li><li><b>Label and measure:</b> click a roof line first; it highlights immediately. Then choose ridge, hip, valley, rake, eave, or flashing. Enter field-measured feet and inches when available.</li><li><b>Set pitch:</b> enter rise per 12 inches and set downslope direction for every plane. Sloped area is calculated independently.</li><li><b>Validate junctions:</b> choose a small junction tolerance for drawing inaccuracies. Nearby plane corners and edge terminations become shared geometry, then shared edges and multi-plane corners are reconciled from the entered pitch equations. Green seams align; red or amber seams identify the named planes and edges that remain mathematically unresolved.</li><li><b>Plan panels:</b> select profile, gauge, effective coverage, maximum length, color, and total end allowance. View the calculated panel layout, 3D roof, and cut list.</li><li><b>Quote and report:</b> add customer, pricing, accessories, taxes, and notes under Project & quote. Choose a report type, then use Create PDF / print report and select Save as PDF.</li><li><b>Keep your work:</b> Save project downloads the complete editable project. Open project restores geometry, quote data, panel settings, workflow position, map view, and 3D view.</li></ol><p>Automatic reconciliation never changes entered pitch. Constraints that require an unsafe move or cannot share one valid XYZ junction remain warnings. Automatic outlines come from public mapped footprints, not roof-image detection. All aerial measurements and material outputs require field verification and fabricator review before ordering.</p>');
 $('#blankPreview')?.addEventListener('click',async()=>{
@@ -2002,6 +2075,152 @@ function selectedPan(profile,width,id) {
 }
 
 return {PANEL_CATALOG,PANEL_FINISHES,getPanelProfile,panChoices,selectedPan};
+};
+factories["panel-cut-list"]=function(){
+const {getPanelProfile,selectedPan}=use("panel-catalog");
+const {wallPanelLayout}=use("wall-panels");
+const {showWallCutSheets}=use("wall-cut-sheet");
+
+const escapeText = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ftIn = inches=>Math.floor(inches/12)+'′ '+inches%12+'″';
+const sum = rows=>rows.reduce((n,r)=>n+r.qty,0);
+function ranges(numbers){
+ const parts=[];
+ for(let i=0;i<numbers.length;i++){
+  const start=numbers[i];
+  while(numbers[i+1]===numbers[i]+1)i++;
+  parts.push(start===numbers[i]?String(start):start+'–'+numbers[i]);
+ }
+ return parts.join(', ');
+}
+
+// Each surface owns its order lengths. Never combine planes or walls with the same name.
+function groupSurface(surface,wall){
+ const groups=new Map();
+ for(const p of surface.panels){
+  const inches=Math.round(p.length*12);
+  if(!groups.has(inches))groups.set(inches,{inches,qty:0,numbers:[],withOpenings:0,review:false,oversize:false});
+  const group=groups.get(inches);
+  group.qty++;
+  group.numbers.push(wall?p.stripNumber:p.index);
+  if(p.cutouts?.length)group.withOpenings++;
+  group.oversize ||= !!p.oversize;
+  group.review ||= !!(p.cutReview||surface.cutReview);
+ }
+ return [...groups.values()].map(g=>({...g,numbers:ranges(g.numbers)}));
+}
+function section(kind,settings,rows,materials){
+ const wall=kind==='wall';
+ const profile=getPanelProfile(settings.profileId,kind);
+ const name=profile?.name||(wall?'Wall siding':materials.panelType);
+ const pan=selectedPan(profile,settings.width,settings.panStyle)?.label;
+ const surfaces=rows.map(r=>{
+  const groups=groupSurface(r,wall);
+  return {name:wall?r.name:r.face.name,id:wall?r.id:r.face.id,groups,qty:sum(groups),review:!!r.cutReview};
+ });
+ return {kind,label:wall?'Walls':'Roof & canopies',name,pan,finish:wall?settings.colorName:materials.colorName,
+  color:settings.color,gauge:wall?'':materials.gauge,settings,surfaces,qty:sum(surfaces)};
+}
+function panelSchedule(state,summary){
+ const layout=wallPanelLayout(state);
+ const roof=section('roof',state.settings,summary.rows,state.materials);
+ const wall=section('wall',layout.settings,layout.rows,state.materials);
+ return {roof,wall,layout,total:roof.qty+wall.qty,matched:!!state.settings.groupPanelLengths};
+}
+function csvCell(value){
+ const text=String(value??'');
+ return '"'+(/^\s*[=+@-]|^[\t\r\n]/.test(text)?"'":'')+text.replace(/"/g,'""')+'"';
+}
+function cutListCsv(schedule){
+ const rows=['Plane or wall,Coverage width (in),Length (ft),Quantity,Status,Section,Profile,Gauge,Pan,Finish,Order length (in),Panel numbers,Panels with opening cuts,End allowance (in),Max length (ft),Basis'];
+ for(const s of [schedule.roof,schedule.wall]){
+  for(const surface of s.surfaces)for(const g of surface.groups){
+   const status=[g.oversize?'EXCEEDS MAX LENGTH':'',g.review?'REVIEW WALL GEOMETRY':'','FIELD VERIFY'].filter(Boolean).join(' / ');
+   const basis=s.kind==='wall'?'Full-height blank. See wall cut sheets for top cuts and openings.':'Sloped roof blank.';
+   rows.push([csvCell(surface.name),s.settings.width,(g.inches/12).toFixed(4),g.qty,csvCell(status),csvCell(s.label),
+    csvCell(s.name),csvCell(s.gauge),csvCell(s.pan),csvCell(s.finish),g.inches,csvCell(g.numbers),g.withOpenings,
+    s.settings.allowance,s.settings.maxLength,csvCell(basis+' '+(schedule.matched?'Lengths matched within 1 inch per surface.':'Rounded up to whole inches.'))].join(','));
+  }
+ }
+ return rows.join('\r\n');
+}
+function tableHead(s){
+ const spec=[s.name,s.pan,s.gauge,s.finish].filter(Boolean).join(' · ');
+ return '<div class="cl-title"><h3>'+escapeText(s.label)+'</h3><span>'+s.qty+' panels</span></div>'+
+  '<p class="cl-spec">'+escapeText(spec)+'</p><p>'+s.settings.width+'″ coverage · '+s.settings.maxLength+' ft limit · '+s.settings.allowance+'″ end allowance</p>';
+}
+function tableRow(g,first,wall){
+ const warnings=[g.oversize?'Over length limit':'',g.review?'Review wall geometry':''].filter(Boolean);
+ const check=warnings.join(' · ') || (wall?(g.withOpenings?g.withOpenings+' with openings':'No openings'):'Within limit');
+ return '<tr><th scope="row">'+escapeText(first)+'</th><td>'+ftIn(g.inches)+'</td><td>'+g.qty+'</td><td'+
+  (warnings.length?' class="cl-warn"':'')+'>'+check+'</td></tr>';
+}
+function cutTable(s,surface){
+ const wall=!!surface;
+ const body=wall?surface.groups.map(g=>tableRow(g,g.numbers,true)).join(''):
+  s.surfaces.map(plane=>plane.groups.map(g=>tableRow(g,plane.name,false)).join('')).join('');
+ return '<table aria-label="'+escapeText(surface?.name||s.label)+'"><thead><tr><th>'+(wall?'Strip':'Plane')+'</th><th>Order length</th><th>Qty</th><th>'+(wall?'Field cuts':'Check')+'</th></tr></thead><tbody>'+body+'</tbody></table>';
+}
+
+function showPanelCutList({state,schedule,showDialog,exportCuts}){
+ const {roof,wall,total,layout}=schedule;
+ const dialog=document.getElementById('dialog');
+ if(!total){showDialog('Panel cut list','<p>Add a roof or wall to calculate cuts.</p>');return;}
+ const walls=wall.surfaces.map((w,i)=>{
+  if(!w.qty)return '';
+  return '<section class="cl-wall" data-wall="'+i+'"><div class="cl-wall-head"><h4>'+escapeText(w.name)+
+   ' <span>· '+w.qty+' panels</span></h4><button data-sheets="'+i+'" aria-label="Cut sheets for '+escapeText(w.name)+'">Cut sheets</button></div>'+
+   cutTable(wall,w)+'</section>';
+ }).join('');
+ const warning=wall.surfaces.filter(w=>w.review).map(w=>'<p class="cl-warn">Review the openings and top profile for '+escapeText(w.name)+'.</p>').join('');
+ const filters=[['all','All',total],['roof','Roof',roof.qty],['wall','Walls',wall.qty]].filter(f=>f[2]>0);
+ const wallPicker=wall.qty?'<label class="cl-pick">Wall<select id="clWall"><option value="">All walls</option>'+
+   wall.surfaces.map((w,i)=>w.qty?'<option value="'+i+'">'+escapeText(w.name)+' ('+w.qty+')</option>':'').join('')+'</select></label>':'';
+ const markup='<div id="panelSchedule"><div class="cl-bar"><div class="cl-filters" role="group" aria-label="Panel sections">'+
+  filters.map(([key,label,qty])=>'<button data-section="'+key+'" aria-pressed="'+(key==='all')+'">'+label+' <b>'+qty+'</b></button>').join('')+
+  '</div><button class="cl-export">Export all CSV</button></div>'+
+  (roof.qty?'<section class="cl-roof">'+tableHead(roof)+cutTable(roof)+'</section>':'')+
+  (wall.qty?'<section class="cl-walls">'+tableHead(wall)+
+   '<p>Order full-height blanks. Use the cut sheets for sloped tops, door and window cuts.</p>'+warning+wallPicker+walls+'</section>':'')+
+  '<p class="cl-note">'+(schedule.matched?'Lengths within 1″ may share an order size on the same plane or wall. ':'Lengths round up to whole inches. ')+
+  'Verify all dimensions and allowances before ordering. No offcut reuse or engineered laps included.</p></div>';
+ function render(filter='all',wallIndex='',position=0,returnTo){
+  showDialog('Panel cut list',markup);
+  const root=document.getElementById('panelSchedule');
+  const picker=root.querySelector('#clWall');
+  const buttons=root.querySelectorAll('[data-section]');
+  function applySection(key){
+   for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.section===key));
+   const roofBox=root.querySelector('.cl-roof'),wallBox=root.querySelector('.cl-walls');
+   if(roofBox)roofBox.hidden=key==='wall';
+   if(wallBox)wallBox.hidden=key==='roof';
+   filter=key;
+   dialog.scrollTop=0;
+  }
+  function applyWall(value){
+   for(const node of root.querySelectorAll('[data-wall]'))node.hidden=!!value&&node.dataset.wall!==value;
+   if(picker)picker.value=value;
+  }
+  for(const button of buttons)button.onclick=()=>{applyWall('');applySection(button.dataset.section)};
+  if(picker)picker.onchange=()=>{applySection('wall');applyWall(picker.value)};
+  root.querySelector('.cl-export').onclick=()=>exportCuts(schedule);
+  for(const button of root.querySelectorAll('[data-sheets]'))button.onclick=()=>{
+   const index=button.dataset.sheets,wallId=wall.surfaces[index].id,scroll=dialog.scrollTop,chosen=picker.value;
+   showWallCutSheets({state,layout,showDialog,wallId});
+   const back=document.createElement('button');
+   back.textContent='Back to cut list';
+   back.onclick=()=>render(filter,chosen,scroll,index);
+   document.getElementById('wallCutSheetView').prepend(back);
+   dialog.scrollTop=0;back.focus();
+  };
+  applySection(filter);applyWall(wallIndex);
+  dialog.scrollTop=position;
+  if(returnTo!=null)root.querySelector('[data-sheets="'+returnTo+'"]').focus({preventScroll:true});
+ }
+ render();
+}
+
+return {panelSchedule,cutListCsv,showPanelCutList};
 };
 factories["panel-lengths"]=function(){
 // Stabilize a geometry result at a whole inch only within the caller's
@@ -3972,9 +4191,10 @@ function createViewer(host){
     for(const panel of row.panels)for(const cell of panel.cells)drawCell(cell,panel);
     const dx=row.b.x-row.a.x,dz=row.a.y-row.b.y,span=Math.hypot(dx,dz)||1;
     const formed=drawMesh(row,model.wall,wallLayout.settings.color,wallLayout.settings.width,dx/span,dz/span,section=>wallPanelSurface(row,section,model.winding.get(row.id)||1));
-    if(!formed)for(const seam of wallPanelSeams(row)){
+    const batten=formed&&wallLayout.settings.profileId==='board-batten';
+    if(!formed||batten)for(const seam of wallPanelSeams(row)){
      const pts=[seam.bottom,seam.top].map(z=>{const p=wallPoint(row,seam.station,z);return screen(point(p.x,p.y,p.z))});
-     svg.append(make('polyline',{'data-wall-seam':'true',points:pts.join(' '),fill:'none',stroke:'#d2e8ee','stroke-width':1,'pointer-events':'none'}));
+     svg.append(make('polyline',{'data-wall-seam':'true',points:pts.join(' '),fill:'none',stroke:batten?'#213b49':'#d2e8ee','stroke-opacity':batten?.48:1,'stroke-width':1,'pointer-events':'none'}));
     }
    }else{for(const cell of row.cells)drawCell(cell,null);}
 
@@ -4171,7 +4391,19 @@ const faceData=new Map(),joints=junctionReport(state.faces,state.origin),vertexJ
  const outward=exterior.get(row.id)||1;
  const formed=wallSection.length && formedSurface(wallPanelSurface(row,wallSection,outward),wallLayout.settings.color,{wall:row,outward,coverage:wallLayout.settings.width});
  for(const cell of row.cells){const corners=wallCellCorners(cell).map(([x,z])=>wallPoint(row,x,z)),geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(corners.flatMap(p=>[p.x,p.y,p.z]),3));geometry.setIndex([0,1,2,0,2,3]);geometry.computeVertexNormals();const wall=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:wallLayout.settings.show?wallLayout.settings.color:0x8ba4ad,roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));wall.userData={wall:row,outward,coverage:wallLayout.settings.width};wall.castShadow=true;wall.receiveShadow=true;group.add(wall)}
- if(wallLayout.settings.show&&!formed){
+ // At an overview scale the formed batten's short return can fall between pixels.
+ // Trace its shadow at the coverage boundary, clipped to the installed cells.
+ if(formed&&wallProfile?.id==='board-batten'){
+  const vertices=[],lift=.003*outward/(row.widthFeet*FT);
+  const dx=(row.b.y-row.a.y)*lift,dz=(row.b.x-row.a.x)*lift;
+  for(const seam of wallPanelSeams(row))for(const z of [seam.bottom,seam.top]){
+   const p=wallPoint(row,seam.station,z);
+   vertices.push(p.x+dx,p.y,p.z+dz);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  group.add(new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0x213b49,transparent:true,opacity:.46,depthWrite:false})));
+ }else if(wallLayout.settings.show&&!formed){
   for(const seam of wallPanelSeams(row)){
    const points=[seam.bottom,seam.top].map(z=>{const p=wallPoint(row,seam.station,z);return new THREE.Vector3(p.x,p.y,p.z)});
    line(points,0xd2e8ee);
@@ -5109,7 +5341,8 @@ el('shareMode').onclick=()=>{
 function refreshMetrics() {
   for (const node of document.querySelectorAll('[data-metric]')) node.textContent=el(node.dataset.metric).textContent;
   const w=el('lengthWarning');
-  el('shareWarning').textContent=w.hidden?'Planning estimate':w.textContent.split(' maximum.')[0].replace('your ','')+' limit';
+  const roofWarning=w.hidden?'':w.textContent.split(' maximum.')[0].replace('your ','')+' limit';
+  el('shareWarning').textContent=[roofWarning,el('shareWallQty').dataset.warning].filter(Boolean).join(' · ')||'Planning estimate';
 }
 const observer=new MutationObserver(refreshMetrics);
 for(const id of ['slopeArea','longest','panelCount','count','lengthWarning'])observer.observe(el(id),{childList:true,attributes:true,subtree:true,characterData:true});
