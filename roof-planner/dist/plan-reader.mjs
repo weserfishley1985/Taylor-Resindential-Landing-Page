@@ -5,8 +5,31 @@ const pageLimit = 100;
 const itemLimit = 150000;
 const textLimit = 3000000;
 
+let readerPromise;
+async function hostedReader() {
+  // Both online planners use the same PDF.js build and worker from this site.
+  const unpack=async name=>{
+    const base=location.pathname.endsWith('/dist/')||location.pathname.endsWith('/dist/index.html')?'../share/':'./share/';
+    const res=await fetch(base+name,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(30000)});
+    if(!res.ok)throw Error('Missing PDF reader.');
+    const data=await res.arrayBuffer();
+    if(!data.byteLength||data.byteLength>4*1024*1024)throw Error('Invalid PDF reader.');
+    const src=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    return URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+  };
+  const [src,worker]=await Promise.all([unpack('reader.bin'),unpack('worker.bin')]);
+  try{
+    const lib=await import(src);
+    lib.GlobalWorkerOptions.workerSrc=worker;
+    return lib;
+  }finally{URL.revokeObjectURL(src);}
+}
 async function pdfLibrary() {
   try {
+    if(globalThis.location?.protocol?.startsWith('http')){
+      if(!readerPromise)readerPromise=hostedReader().catch(e=>{readerPromise=null;throw e});
+      return await readerPromise;
+    }
     const pdf = await import(readerBase + 'pdf.min.mjs');
     pdf.GlobalWorkerOptions.workerSrc = readerBase + 'pdf.worker.min.mjs';
     return pdf;
@@ -46,7 +69,7 @@ async function sheetText(page, viewport, budget) {
           current.text += separator + str;
           current.right = x+width;
         } else {
-          current = { text:str, x, y, right:x+width, height };
+          current = {text:str,x,y,right:x+width,height,axis:horizontal?'x':Math.abs(endX-x)<height*0.12?'y':''};
           lines.push(current);
         }
         if (item.hasEOL || !horizontal) current = null;
@@ -85,9 +108,7 @@ export async function readPlanPdf(file, { onProgress, signal } = {}) {
   const task = pdfjs.getDocument({
     data, isEvalSupported:false, enableXfa:false, maxImageSize:32000000,
     canvasMaxAreaInBytes:64000000, stopAtErrors:true, useSystemFonts:true,
-    standardFontDataUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.624/standard_fonts/',
-    cMapUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.624/cmaps/', cMapPacked:true,
-    wasmUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.624/wasm/'
+    useWorkerFetch:false
   });
   let destroyed = false;
   function destroy() {
@@ -125,7 +146,15 @@ export async function readPlanPdf(file, { onProgress, signal } = {}) {
       await page.render({canvas,viewport,annotationMode,background:'#ffffff'}).promise;
       return {scale,width:canvas.width,height:canvas.height};
     }
-    return {pages,renderPage,destroy};
+    async function modelAttachment(){
+      const entries=await pdf.getAttachments();
+      if(!entries)return null;
+      const model=Object.values(entries).find(item=>item.filename==='roof-planner-model.json');
+      if(!model)return null;
+      if(!model.content?.length||model.content.length>5e6)throw Error('The model attachment is empty or too large. Open a saved project JSON instead.');
+      return model.content;
+    }
+    return {pages,renderPage,destroy,modelAttachment};
   } catch (error) {
     await destroy();
     if (error?.name==='PasswordException') throw new Error('This drawing is password protected. Import an unlocked copy.');

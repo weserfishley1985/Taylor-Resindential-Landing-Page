@@ -1,5 +1,26 @@
 # Release record
 
+## PDF import and editable models — December 18, 2026
+
+R3. Format 11, compatible with 2–10. Restore the roof-planner subtree from 65275a9b4335e8c0950ecc4a629410dd577b9c23 to recover the prior format 10 main app and the independent shared app. No change to the original encrypted project or drawings.
+
+The main and shared entry points now build together. Both can open reviewed drawings and the selected older full reports. Exact drawing restoration still uses the local file. A second match requires the same drawing streams, text layout and annotation evidence. CAD review checks printed dimension chains and floor areas, then repeated roof ratios against measured elevation differences. Ambiguous results remain for manual review. Do not use a drawing name as approval to restore a model.
+
+New full reports carry a size-limited, sanitized model. The importer validates the project and compares panel counts to the cover before offering to open it. This is a consistency check, not a digital signature. Other reports retain the print and PDF workflows. Verify field dimensions, trim and order lengths before purchasing.
+
+PASS locally on the release candidate. Module checks, 26 Node suites, desktop and touch-width import of both source drawings, renamed copies, re-saved plan, 12 and 16 inch siding reports, gable report, downloadable PDF reopening, save and reopen, undo, CSV, SVG, encrypted share access and denied cases. Browser tests blocked external requests. Hosted release verification is tracked separately. No claim of support for arbitrary CAD conventions, optical character recognition or fabrication approval.
+
+
+## Reviewed shed roofs and sloping windows — December 17, 2026
+
+R3 candidate, project format 11. Rollback checkpoint `c84a65f4bb6a0a77ebfe8c7a0fd2fd7a7733d528` contains format 10. Restore its roof-planner subtree together. Keep original project files when moving between builds. Versions 2–10 still open in this build.
+
+The original PDF unlocks the reviewed layout locally. Changed files take the ordinary review path. The review supplies the overhang, lower roof footprints, heights, pitch directions, post positions, openings and sheet references. Lower planes can overlap the main roof in plan because they occupy separate levels. They contribute their full panel runs and keep independent edges. Only the upper roof controls the wall tops. Posts are visual references. Tapered windows use separate jamb heights for wall areas, panel geometry and cuts. Their casing requires separate measurement.
+
+PASS on the local candidate — module syntax, 22 Node suites, original and renamed PDF import, changed-byte rejection of the stored review, keyboard confirmation, desktop WebGL and narrow SVG compatibility views, undo, wall cut sheets, JSON save and reopen, roof CSV and SVG contents. The local copy with a bundled reader displayed the drawing sheets. The standalone build also built the reviewed model with the remote reader unavailable.
+
+NOT VERIFIED — public deployment, hosted PDF reader and field fit. Check the scaled opening positions, roof datums, trim and manufacturing limits before fabrication. As with other drawing imports, map position is the placement reference only.
+
 ## Building trim — November 25, 2026
 
 Project format 10, R3. Previous format 9 projects keep their eave/fascia settings. New selections cover opening casing, ridge caps and rake flashing. Ridge cap wings follow and clip to each pitched face, with one measured cap run per shared ridge segment. Window casing has four members, and each door or garage door has three. Full-width heads and window sills butt across the jambs. Incompatible ridges and casing that lacks clearance are excluded and identified for review. Material quantities include linear footage and stock pieces rounded up per run. Existing quote rates continue to use classified roof-edge footage. Actual laps, hems, end treatments and field fit require verification.

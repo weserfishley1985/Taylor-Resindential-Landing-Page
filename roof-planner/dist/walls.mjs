@@ -78,16 +78,48 @@ export function wallBlankHeight(wall,start,end){
  }
  return peak;
 }
-export function validateOpening(wall,opening,others=[]){
- const {offset,width,height,sill}=opening,end=offset+width;
- if(![offset,width,height,sill].every(Number.isFinite)||offset<0||width<=0||height<=0||sill<0||end>wall.widthFeet+1e-6||wallSpans(wall).some(seg=>{
-  const left=Math.max(seg.left,offset),right=Math.min(seg.right,end);
-  return right>left&&sill+height>Math.min(topAt(seg,left),topAt(seg,right))+1e-6;
- }))throw Error('The opening must fit within the wall. Check its offset, width, height, and sill height.');
- if(others.some(o=>o.wallId===wall.id&&offset<o.offset+o.width-1e-6&&end>o.offset+1e-6&&sill<o.sill+o.height-1e-6&&sill+height>o.sill+1e-6))throw Error('This opening overlaps another door or window.');
+// Stations and heights are feet from the wall start and finished floor.
+export function openingHeadAt(opening,station){
+ const {offset,width,sill,height,endHeight=height}=opening;
+ return sill+height+(endHeight-height)*(station-offset)/width;
 }
-// Each cell has a horizontal bottom and two top corner heights. Split at
-// roof kinks, opening jambs and roof/opening crossings for exact integration.
+export function openingCorners(opening){
+ const {offset,width,sill,height,endHeight=height}=opening;
+ return [[offset,sill],[offset+width,sill],[offset+width,sill+endHeight],[offset,sill+height]];
+}
+export function wallCellCorners(cell){
+ const {left,right,bottom,bottomLeft=bottom,bottomRight=bottom,topLeft,topRight}=cell;
+ return [[left,bottomLeft],[right,bottomRight],[right,topRight],[left,topLeft]];
+}
+export function validateOpening(wall,opening,others=[]){
+ const {offset,width,height,sill,endHeight=height}=opening,end=offset+width;
+ if(![offset,width,height,endHeight,sill].every(Number.isFinite)||offset<0||width<=0||height<=0||endHeight<=0||sill<0||end>wall.widthFeet+1e-6||wallSpans(wall).some(seg=>{
+  const left=Math.max(seg.left,offset),right=Math.min(seg.right,end);
+  return right>left&&[left,right].some(x=>openingHeadAt(opening,x)>topAt(seg,x)+1e-6);
+ }))throw Error('The opening must fit within the wall. Check its offset, width, jamb heights, and sill height.');
+ if(others.some(other=>{
+  if(other.wallId!==wall.id)return false;
+  const left=Math.max(offset,other.offset),right=Math.min(end,other.offset+other.width);
+  if(right-left<=1e-6)return false;
+  const [lower,upper]=sill<=other.sill?[opening,other]:[other,opening];
+  return Math.max(openingHeadAt(lower,left),openingHeadAt(lower,right))>upper.sill+1e-6;
+ }))throw Error('This opening overlaps another door or window.');
+}
+
+// A changed roof can cut through a window. Split both the wall and the cut
+// sheet wherever the two straight lines intersect inside the shared span.
+export function openingRoofCrossings(opening,left,right,roofLeft,roofRight){
+ const crossings=[];
+ const addCrossing=(a,b)=>{
+  if(a*b<0)crossings.push(left+(right-left)*a/(a-b));
+ };
+ addCrossing(roofLeft-opening.sill,roofRight-opening.sill);
+ addCrossing(roofLeft-openingHeadAt(opening,left),roofRight-openingHeadAt(opening,right));
+ return crossings;
+}
+
+// Split at roof kinks, jambs and roof/opening crossings. Both bounds vary
+// linearly per cell, so their averages give the exact area over this span.
 export function wallCells(wall,start=0,end=wall.widthFeet){
  const cells=[];
  for(const seg of wallSpans(wall)){
@@ -96,22 +128,26 @@ export function wallCells(wall,start=0,end=wall.widthFeet){
   const breaks=new Set([lo,hi]);
   for(const o of holes){
    for(const x of [o.offset,o.offset+o.width])if(x>lo&&x<hi)breaks.add(x);
-   if(Math.abs(seg.topRight-seg.topLeft)>1e-8)for(const z of [o.sill,o.sill+o.height]){
-    const x=seg.left+(z-seg.topLeft)*(seg.right-seg.left)/(seg.topRight-seg.topLeft);
-    if(x>lo&&x<hi&&x>o.offset&&x<o.offset+o.width)breaks.add(x);
-   }
+   const left=Math.max(lo,o.offset),right=Math.min(hi,o.offset+o.width);
+   for(const x of openingRoofCrossings(o,left,right,topAt(seg,left),topAt(seg,right)))breaks.add(x);
   }
   const xs=[...breaks].sort((a,b)=>a-b);
   for(let i=1;i<xs.length;i++){
    const left=xs[i-1],right=xs[i],mid=(left+right)/2;
    const h0=topAt(seg,left),h1=topAt(seg,right);
-   const add=(bottom,cap)=>{
-    const topLeft=Math.max(bottom,Math.min(h0,cap)),topRight=Math.max(bottom,Math.min(h1,cap));
-    if(Math.max(topLeft,topRight)-bottom>1e-8)cells.push({left,right,bottom,top:(topLeft+topRight)/2,topLeft,topRight});
+   let bottomLeft=0,bottomRight=0;
+   const add=cap=>{
+    const topLeft=Math.max(bottomLeft,Math.min(h0,cap)),topRight=Math.max(bottomRight,Math.min(h1,cap));
+    if(Math.max(topLeft-bottomLeft,topRight-bottomRight)<=1e-8)return;
+    cells.push({left,right,bottomLeft,bottomRight,bottom:(bottomLeft+bottomRight)/2,
+     top:(topLeft+topRight)/2,topLeft,topRight});
    };
-   let bottom=0;
-   for(const o of holes)if(mid>o.offset&&mid<o.offset+o.width){add(bottom,o.sill);bottom=Math.max(bottom,o.sill+o.height)}
-   add(bottom,Infinity);
+   for(const o of holes)if(mid>o.offset&&mid<o.offset+o.width){
+    add(o.sill);
+    bottomLeft=Math.max(bottomLeft,openingHeadAt(o,left));
+    bottomRight=Math.max(bottomRight,openingHeadAt(o,right));
+   }
+   add(Infinity);
   }
  }
  return cells;
@@ -123,12 +159,12 @@ export function wallPanelSeams(row) {
  const seams=new Map();
  for(const panel of row.panels){
   for(const cell of panel.cells){
-   for(const [station,top] of [[cell.left,cell.topLeft],[cell.right,cell.topRight]]){
+  for(const [station,bottom,top] of [[cell.left,cell.bottomLeft??cell.bottom,cell.topLeft],[cell.right,cell.bottomRight??cell.bottom,cell.topRight]]){
     if(Math.abs(station-panel.startFeet)>1e-7 && Math.abs(station-panel.endFeet)>1e-7)continue;
-    if(top-cell.bottom<=1e-7)continue;
+    if(top-bottom<=1e-7)continue;
     const key=Math.round(station*1e7);
     if(!seams.has(key))seams.set(key,{station,spans:[]});
-    seams.get(key).spans.push([cell.bottom,top]);
+    seams.get(key).spans.push([bottom,top]);
    }
   }
  }

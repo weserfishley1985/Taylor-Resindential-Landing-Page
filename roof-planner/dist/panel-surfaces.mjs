@@ -1,6 +1,6 @@
 import {selectedPan} from './panel-catalog.mjs';
 import {FT, area, axes, clipX, fromUV} from './geometry.mjs';
-import {wallPoint} from './walls.mjs';
+import {wallPoint,wallCellCorners} from './walls.mjs';
 
 const INCH = FT / 12;
 const EPS = 1e-7;
@@ -166,10 +166,7 @@ export function wallPanelSurface(row, section, outward=1) {
   return [position.x+nx*lift,position.y,position.z+nz*lift];
  };
  for(const panel of row.panels)for(const cell of panel.cells){
-  const polygon=[
-   {x:cell.left,y:cell.bottom},{x:cell.right,y:cell.bottom},
-   {x:cell.right,y:cell.topRight},{x:cell.left,y:cell.topLeft}
-  ];
+  const polygon=wallCellCorners(cell).map(([x,y])=>({x,y}));
   appendProfile(out,polygon,section,panel.startFeet,1/12,toWorld);
   if(out.length>MAX_COORDINATES)return [];
  }

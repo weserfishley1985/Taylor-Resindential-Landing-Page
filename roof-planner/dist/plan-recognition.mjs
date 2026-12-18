@@ -1,3 +1,4 @@
+import {cadMeasurements} from './cad-measurements.mjs';
 // Parse explicit drawing annotations. All results are candidates for review.
 // Linear quantities are feet. Unlabeled measurements stay attached to the source sheet.
 const integer = String.raw`\d+(?:\.\d+)?`;
@@ -106,6 +107,15 @@ export function recognizePlan(pages) {
     const lines=page.lines.map(line=>({...line,text:normalize(line.text)})).filter(line=>line.text);
     if (!lines.length) { notes.push('Sheet '+page.number+' has no readable text layer. Use the sheet preview to review its dimensions and openings.'); continue; }
     const evidence=text=>'Sheet '+page.number+' · '+text.slice(0,150);
+    // CAD roof plans often place bare pitch ratios inside the drainage arrows.
+    // Keep mixed pitches ambiguous. Never infer a shed or a ridge from a ratio.
+    if (lines.some(line=>/^roof (?:framing )?plan$/i.test(line.text))) {
+      const ratios = lines.map(line=>/^(\d+(?:\.\d+)?)\s*[:/]\s*12$/.exec(line.text)).filter(Boolean);
+      if (ratios.length>=2) for (const match of ratios) {
+        const rise = Number(match[1]);
+        if (rise<=24) offer('pitch',rise,evidence(match[0]+' roof slope arrows'));
+      }
+    }
     const sheetElevations=[];
     for (const {text,x,y} of lines) {
       for (const match of text.matchAll(elevations)) {
@@ -134,6 +144,17 @@ export function recognizePlan(pages) {
       const row=openingRow(text,src,sheetSide);
       if (row) openingRows.push(row);
     }
+  }
+  const cad=cadMeasurements(pages);
+  const disagree=(cad.values.roofType==='shed' && candidates.has('ridge')) || Object.entries(cad.values).some(([key,value])=>{
+    const set=candidates.get(key);
+    return set && (set.size!==1 || !set.has(value));
+  });
+  if(disagree){
+    notes.push('The dimension chains disagree with labeled measurements. Check the footprint and roof elevations before adding a building.');
+  }else{
+    for(const [key,value] of Object.entries(cad.values))offer(key,value,cad.sources[key]);
+    notes.push(...cad.notes);
   }
   const values={},sources={};
   for (const [key,matches] of candidates) {

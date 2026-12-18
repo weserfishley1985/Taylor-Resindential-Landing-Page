@@ -1,5 +1,20 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shared project | Taylor Metal</title><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet"><meta name="description" content="Open the shared 3D roof model, project measurements and original blueprints in your browser."><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23091d30'/%3E%3Cpath d='M4 20 16 8l12 12M9 18v9h14v-9' fill='none' stroke='%233ccaff' stroke-width='3'/%3E%3C/svg%3E"><style>/* required styles */
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shared project | Taylor Metal</title><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet"><meta name="description" content="Open the shared 3D roof model, project measurements and original blueprints in your browser."><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23091d30'/%3E%3Cpath d='M4 20 16 8l12 12M9 18v9h14v-9' fill='none' stroke='%233ccaff' stroke-width='3'/%3E%3C/svg%3E"><style>#shareBar #quickPDF{background:#143a50;border-color:#55ccee;color:#d7f9ff}
+#shareBar #quickPDF:hover{background:#205570}
+#downloadReport{margin-top:12px}
+#pdfProgress{box-sizing:border-box;max-width:min(460px,94vw);padding:24px}
+#pdfProgress p{line-height:1.5;overflow-wrap:anywhere;color:#c6d9e7}
+#pdfProgress .pdf-buttons{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#pdfProgress [hidden]{display:none!important}
+#pdfProgress a,#pdfProgress button{font-size:15px;padding:11px 13px;min-height:44px;box-sizing:border-box}
+#pdfProgress a,#pdfShareFile{color:#092437;border-radius:8px;background:#5ad7fc;font-weight:650;cursor:pointer;text-decoration:none}
+#pdfProgress :focus-visible{outline:2px solid #69ddff;outline-offset:3px}
+@media(max-width:1320px){#shareBar #shareNote{display:none}}
+@media(max-width:1050px){#shareBar{flex-wrap:wrap}#shareBar .shareProject{flex-basis:100%}#shareBar button{flex:1}}
+@media(max-width:620px){#shareBar button{flex:1 1 44%}}
+@media(max-height:490px) and (orientation:landscape){#shareBar .shareProject{flex-basis:130px}#shareBar button{flex:0 1 auto;padding:7px;font-size:13px}}
+
+/* required styles */
 
 .leaflet-pane,
 .leaflet-tile,
@@ -828,6 +843,7 @@ body.overview #threeHint{color:#bdd5e5;font-size:.875rem}
   #shareBar small,#shareBar svg{display:none}
 }
 @media(min-width:881px){body:not(.overview)>header{height:auto;min-height:64px;gap:15px;padding:10px 20px}.header-actions{flex-wrap:wrap}}
+#shareBar button[hidden]{display:none!important}
 
 body:has(#sheetDialog[open]){overflow:hidden}
 #sheetDialog{width:min(96vw,1820px);height:95dvh;max-height:none;max-width:none;padding:0;overflow:hidden;color:#eef8ff;background:#0c2033;border:1px solid #42627c;border-radius:14px}
@@ -865,20 +881,6 @@ body:has(#sheetDialog[open]){overflow:hidden}
   #sheetFit{flex:1}
 }
 
-#shareBar #quickPDF{background:#143a50;border-color:#55ccee;color:#d7f9ff}
-#shareBar #quickPDF:hover{background:#205570}
-#downloadReport{margin-top:12px}
-#pdfProgress{box-sizing:border-box;max-width:min(460px,94vw);padding:24px}
-#pdfProgress p{line-height:1.5;overflow-wrap:anywhere;color:#c6d9e7}
-#pdfProgress .pdf-buttons{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-#pdfProgress [hidden]{display:none!important}
-#pdfProgress a,#pdfProgress button{font-size:15px;padding:11px 13px;min-height:44px;box-sizing:border-box}
-#pdfProgress a,#pdfShareFile{color:#092437;border-radius:8px;background:#5ad7fc;font-weight:650;cursor:pointer;text-decoration:none}
-#pdfProgress :focus-visible{outline:2px solid #69ddff;outline-offset:3px}
-@media(max-width:1320px){#shareBar #shareNote{display:none}}
-@media(max-width:1050px){#shareBar{flex-wrap:wrap}#shareBar .shareProject{flex-basis:100%}#shareBar button{flex:1}}
-@media(max-width:620px){#shareBar button{flex:1 1 44%}}
-@media(max-height:490px) and (orientation:landscape){#shareBar .shareProject{flex-basis:130px}#shareBar button{flex:0 1 auto;padding:7px;font-size:13px}}
 
 </style></head><body data-start-scene="workshop" class="overview shareLocked"><div id="shareGate" role="status">
   <div><b>TAYLOR METAL PRODUCTS</b><h1>Shared roof project</h1>
@@ -918,7 +920,7 @@ body:has(#sheetDialog[open]){overflow:hidden}
 <div id="stepContent"></div><div class="section-head"><h2>Overall outline</h2><span id="outlineCount">0</span></div><div id="outlines"><p class="empty">Auto-outline creates a snap guide, not a roof plane.</p></div><section id="edgeEditor" hidden><h2>Selected roof line</h2><p id="edgeEditorName" class="source">Click a line on the roof to edit it.</p><label for="edgeLabel">Line type</label><select id="edgeLabel"><option>Unlabeled</option><option>Ridge</option><option>Hip</option><option>Valley</option><option>Rake</option><option>Eave</option><option>Flashing</option></select><div class="two"><div><label for="edgeFeet">Length (feet)</label><input id="edgeFeet" type="number" min="0" max="1000" step="1"></div><div><label for="edgeInches">Plus inches</label><input id="edgeInches" type="number" min="0" max="11.875" step="0.125"></div></div><button id="applyEdgeMeasurement" class="primary full">Apply label & measurement</button><p class="source">The first endpoint stays fixed. The other endpoint moves along the same line; you can still drag either corner afterward.</p></section><div class="section-head"><h2>Roof planes</h2><span id="planeCount">0</span></div><div id="planes"><p class="empty">Draw individual roof planes inside the outline.</p></div>
 <div id="faceEditor" hidden><label for="faceName">Selected plane name</label><input id="faceName" maxlength="60"><div class="two"><div><label for="faceType">Type</label><select id="faceType"><option>Main roof</option><option>Dormer</option><option>Porch</option><option>Garage</option></select></div><div><label for="pitch">Pitch / 12</label><input id="pitch" type="number" min="0" max="24" step="0.25" value="6"></div></div><label for="bearing">Downslope direction <output id="bearingValue">180° S</output></label><input id="bearing" type="range" min="0" max="359" step="1"><div class="compass"><button data-bearing="0">N ↑</button><button data-bearing="90">E →</button><button data-bearing="180">S ↓</button><button data-bearing="270">W ←</button></div><label for="eaveHeight">Low edge height (ft, for 3D)</label><input id="eaveHeight" type="number" min="0" max="200" step="0.5" value="10"><p class="source">Enter pitch from a site measurement. Set heights to align adjoining planes in 3D.</p><button id="deletePlane" class="danger">Delete selected plane</button></div><button id="next" class="primary full next">Next: label edges →</button></aside>
 <section class="workspace three-mode" aria-label="Roof planning workspace"><div id="map" aria-label="Interactive aerial map"></div><div id="three" aria-label="Interactive 3D roof and wall model"></div><div class="map-top"><span id="mapStatus" class="pill">Loading aerial imagery…</span><div class="segmented"><button id="mapView">Aerial</button><button id="planView">Plan</button><button id="threeView" class="active">3D</button></div></div><div class="map-bottom"><div id="mapTip">Drag to pan · scroll to zoom · click Draw plane to trace</div><button id="lock">Lock map</button></div><div id="threeTip" hidden><div id="threeActions" hidden><button id="trim3d" type="button">Building trim</button><button id="focus3d" type="button" aria-pressed="false">Inspect surface</button><button id="zoomIn3d" type="button" aria-label="Zoom in">+</button><button id="zoomOut3d" type="button" aria-label="Zoom out">−</button><button id="reset3d" type="button">Full model</button></div><span id="threeHint">Drag to orbit · scroll to zoom</span></div><div id="mapError" hidden></div></section>
-<aside class="right"><p class="eyebrow">LIVE TAKEOFF</p><h2>Roof measurements</h2><div class="metrics"><div><span>Plan area</span><strong id="flatArea">0</strong><small>sq ft</small></div><div><span>Sloped area</span><strong id="slopeArea">0</strong><small>sq ft</small></div><div><span>Roof squares</span><strong id="squares">0</strong><small>100 sq ft</small></div><div><span>Traced planes</span><strong id="count">0</strong><small>sections</small></div></div><section class="snap-controls"><label class="check"><input id="autoSnap" type="checkbox" checked> Keep connected planes snapped</label><label class="check"><input id="gridSnap" type="checkbox" checked> Recommend 1 ft grid points</label><label for="snapTolerance">Junction snap tolerance <output id="snapToleranceValue">6 in</output></label><input id="snapTolerance" type="range" min="0.5" max="24" step="0.5" value="6"><button id="snapJunctions" class="full">Reconcile pitched junctions</button><p class="source">Priority: shared roof point → roof edge/intersection → outline → grid. Hold Alt while placing or dragging to bypass snapping.</p></section><div id="edgeSummary"></div><section id="panelLengthSettings"><h2>Panel cut lengths</h2><label class="check"><input id="groupPanelLengths" type="checkbox" checked> Match lengths within 1 inch</label><p class="source">On each wall or roof plane, blanks within 1″ of one another can use the same order length, rounded up to a whole inch. Use each panel’s fitted dimensions for trimming.</p></section><section id="panelSettings"><h2>Roof panels</h2><label for="panelType">Panel type / profile</label><input id="panelType" maxlength="80" value="Standing seam"><div class="two"><div><label for="gauge">Gauge</label><select id="gauge"><option>22 ga</option><option>24 ga</option><option selected>26 ga</option><option>29 ga</option><option>Custom</option></select></div><div><label for="panelWidth">Effective coverage width</label><select id="panelWidth"><option value="12">12 inches</option><option value="16" selected>16 inches</option><option value="18">18 inches</option><option value="20">20 inches</option><option value="32">32 inches</option><option value="34">34 inches</option><option value="36">36 inches</option><option value="custom">Custom width</option></select></div></div><div id="customWidthRow" hidden><label for="customWidth">Custom coverage (inches)</label><input id="customWidth" type="number" min="1" max="120" value="16"></div><div class="two"><div><label for="maxLength">Max length (ft)</label><input id="maxLength" type="number" min="1" max="200" value="32" step="0.25"></div><div><label for="allowance">End allowance (in)</label><input id="allowance" type="number" min="0" max="48" value="0" step="0.25"></div></div><label for="panelColor">Panel color</label><select id="panelColor"><option value="#477785">Slate blue</option><option value="#3d454b">Charcoal</option><option value="#abafa9">Galvalume</option><option value="#713b34">Rustic red</option><option value="#335448">Forest green</option><option value="#ddd9c9">Ivory</option></select><label class="check"><input id="showPanels" type="checkbox"> Show roof panels</label><div class="totals"><div><span>Panels</span><b id="panelCount">0</b></div><div><span>Longest cut</span><b id="longest">0′</b></div><div><span>Blank material</span><b id="orderArea">0 sq ft</b></div><div><span>Cutting waste</span><b id="cutWaste">0%</b></div></div><p id="lengthWarning" class="warning" hidden></p><p class="source">Lengths round up to the next inch. Each strip uses its longest slope run. Offcut reuse and end laps are not optimized.</p><button id="cutList" class="full">View cut list</button></section><section class="report-controls"><h2>Customer report</h2><label for="reportType">PDF contents</label><select id="reportType"><option value="quote">Customer quote only</option><option value="material">Quote + material list</option><option value="views">Quote + 3D renderings</option><option value="panels">Quote + panel layout</option><option value="full" selected>Full project report</option></select><button id="downloadReport" class="primary full" type="button">Download PDF</button><button id="createReport" class="full">Print report</button><p class="source">Full project includes all panel cuts and the original blueprints. Other PDF options omit the blueprints.</p></section><p class="estimate-note">Aerial takeoff estimate. Confirm critical dimensions and panel details on site before ordering.</p><div class="two"><button id="exportPlan">Export plan</button><button id="exportCSV">Export cuts</button></div></aside></main>
+<aside class="right"><p class="eyebrow">LIVE TAKEOFF</p><h2>Roof measurements</h2><div class="metrics"><div><span>Plan area</span><strong id="flatArea">0</strong><small>sq ft</small></div><div><span>Sloped area</span><strong id="slopeArea">0</strong><small>sq ft</small></div><div><span>Roof squares</span><strong id="squares">0</strong><small>100 sq ft</small></div><div><span>Traced planes</span><strong id="count">0</strong><small>sections</small></div></div><section class="snap-controls"><label class="check"><input id="autoSnap" type="checkbox" checked> Keep connected planes snapped</label><label class="check"><input id="gridSnap" type="checkbox" checked> Recommend 1 ft grid points</label><label for="snapTolerance">Junction snap tolerance <output id="snapToleranceValue">6 in</output></label><input id="snapTolerance" type="range" min="0.5" max="24" step="0.5" value="6"><button id="snapJunctions" class="full">Reconcile pitched junctions</button><p class="source">Priority: shared roof point → roof edge/intersection → outline → grid. Hold Alt while placing or dragging to bypass snapping.</p></section><div id="edgeSummary"></div><section id="panelLengthSettings"><h2>Panel cut lengths</h2><label class="check"><input id="groupPanelLengths" type="checkbox" checked> Match lengths within 1 inch</label><p class="source">On each wall or roof plane, blanks within 1″ of one another can use the same order length, rounded up to a whole inch. Use each panel’s fitted dimensions for trimming.</p></section><section id="panelSettings"><h2>Roof panels</h2><label for="panelType">Panel type / profile</label><input id="panelType" maxlength="80" value="Standing seam"><div class="two"><div><label for="gauge">Gauge</label><select id="gauge"><option>22 ga</option><option>24 ga</option><option selected>26 ga</option><option>29 ga</option><option>Custom</option></select></div><div><label for="panelWidth">Effective coverage width</label><select id="panelWidth"><option value="12">12 inches</option><option value="16" selected>16 inches</option><option value="18">18 inches</option><option value="20">20 inches</option><option value="32">32 inches</option><option value="34">34 inches</option><option value="36">36 inches</option><option value="custom">Custom width</option></select></div></div><div id="customWidthRow" hidden><label for="customWidth">Custom coverage (inches)</label><input id="customWidth" type="number" min="1" max="120" value="16"></div><div class="two"><div><label for="maxLength">Max length (ft)</label><input id="maxLength" type="number" min="1" max="200" value="32" step="0.25"></div><div><label for="allowance">End allowance (in)</label><input id="allowance" type="number" min="0" max="48" value="0" step="0.25"></div></div><label for="panelColor">Panel color</label><select id="panelColor"><option value="#477785">Slate blue</option><option value="#3d454b">Charcoal</option><option value="#abafa9">Galvalume</option><option value="#713b34">Rustic red</option><option value="#335448">Forest green</option><option value="#ddd9c9">Ivory</option></select><label class="check"><input id="showPanels" type="checkbox"> Show roof panels</label><div class="totals"><div><span>Panels</span><b id="panelCount">0</b></div><div><span>Longest cut</span><b id="longest">0′</b></div><div><span>Blank material</span><b id="orderArea">0 sq ft</b></div><div><span>Cutting waste</span><b id="cutWaste">0%</b></div></div><p id="lengthWarning" class="warning" hidden></p><p class="source">Lengths round up to the next inch. Each strip uses its longest slope run. Offcut reuse and end laps are not optimized.</p><button id="cutList" class="full">View cut list</button></section><section class="report-controls"><h2>Customer report</h2><label for="reportType">PDF contents</label><select id="reportType"><option value="quote">Customer quote only</option><option value="material">Quote + material list</option><option value="views">Quote + 3D renderings</option><option value="panels">Quote + panel layout</option><option value="full" selected>Full project report</option></select><button id="downloadReport" class="primary full" type="button" hidden>Download PDF</button><button id="createReport" class="full">Print report</button><p id="pdfHelp" class="source">Opens a print-ready report. Choose “Save as PDF” in the print window.</p></section><p class="estimate-note">Aerial takeoff estimate. Confirm critical dimensions and panel details on site before ordering.</p><div class="two"><button id="exportPlan">Export plan</button><button id="exportCSV">Export cuts</button></div></aside></main>
 <div id="toast" role="status" aria-live="polite"></div><input type="file" id="fileInput" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp,.json,application/json" hidden><dialog id="dialog"><div class="dialog-head"><h2 id="dialogTitle"></h2><button id="closeDialog" aria-label="Close dialog">×</button></div><div id="dialogContent"></div></dialog><dialog id="quoteDialog"><div class="dialog-head"><h2>Project and quote details</h2><button id="closeQuote" aria-label="Close quote details">×</button></div><div class="form-grid"><label>Customer name<input id="customerName" maxlength="100"></label><label>Company<input id="customerCompany" maxlength="100"></label><label>Phone<input id="customerPhone" maxlength="50"></label><label>Email<input id="customerEmail" type="email" maxlength="120"></label><label>Project name<input id="projectName" maxlength="120"></label><label>Quote number<input id="quoteNumber" maxlength="50"></label><label>Quote date<input id="quoteDate" type="date"></label><label>Valid through<input id="validUntil" type="date"></label><label>Panel material price / sq ft<input id="panelPrice" type="number" min="0" max="10000" step="0.01"></label><label>Tax rate (%)<input id="taxRate" type="number" min="0" max="100" step="0.01"></label></div><h3>Trim / flashing pricing per linear foot</h3><div class="trim-grid"><label>Ridge<input id="priceRidge" type="number" min="0" step="0.01"></label><label>Hip<input id="priceHip" type="number" min="0" step="0.01"></label><label>Valley<input id="priceValley" type="number" min="0" step="0.01"></label><label>Rake<input id="priceRake" type="number" min="0" step="0.01"></label><label>Eave<input id="priceEave" type="number" min="0" step="0.01"></label></div><label>Additional items <span class="source">one per line: Description | Quantity | Unit price</span><textarea id="accessories" rows="5" placeholder="Underlayment | 10 | 85.00&#10;Delivery | 1 | 250.00"></textarea></label><label>Quote notes<textarea id="quoteNotes" rows="5"></textarea></label><button id="saveQuote" class="primary full">Save quote details</button></dialog><script>
 /* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -1052,6 +1054,7 @@ function render(){
  updateMetrics();$('#outlines').innerHTML=state.outlines.length?state.outlines.map(o=>`<button class="plane ${o.id===selectedOutline?'active':''}" data-outline="${o.id}"><span><strong>${esc(o.name)}</strong><small>Snap guide · excluded from 3D and takeoff</small></span></button>`).join(''):'<p class="empty">Auto-outline creates a snap guide, not a roof plane.</p>';$$('[data-outline]').forEach(b=>b.onclick=()=>{selected=null;selectedEdge=null;selectedOutline=b.dataset.outline;render();updateEditor()});$('#outlineCount').textContent=state.outlines.length;$('#planes').innerHTML=summary.rows.length?summary.rows.map(r=>`<button class="plane ${r.face.id===selected?'active':''}" data-id="${r.face.id}"><span><strong>${esc(r.face.name)}</strong><small>${esc(r.face.type)} · ${r.face.pitch}/12 · ${r.face.bearing}°</small></span><em>${num(r.surface/FT**2)} ft²</em></button>`).join(''):'<p class="empty">Draw individual roof planes inside the outline.</p>';$$('.plane[data-id]').forEach(b=>b.onclick=()=>select(b.dataset.id));$('#planeCount').textContent=state.faces.length;$('#faceEditor').hidden=!face();$('#undo').disabled=!history.length&&!draft.length;updateEdgeEditor();if(view==='three')render3D();
 }
 function updateMetrics(){
+ refreshShareContext(state);
  try{
   const walls=use('wall-panels').wallPanelLayout(state);
   $('#shareWallQty').textContent=walls.count;
@@ -1348,17 +1351,22 @@ drawingReferences.onclick = () => {
 
 $('#quoteSetup').onclick=()=>{quoteToUI();$('#quoteDialog').showModal()};$('#closeQuote').onclick=()=>$('#quoteDialog').close();
 $('#saveQuote').onclick=()=>{try{const numberValue=(id,min=0,max=1000000)=>{const value=Number($('#'+id).value||0);if(!Number.isFinite(value)||value<min||value>max)throw Error(`Check ${$('label[for="'+id+'"]')?.textContent||id}`);return value},accessories=[];for(const [index,line]of $('#accessories').value.split(/\r?\n/).entries()){if(!line.trim())continue;const [description,quantity,unitPrice]=line.split('|').map(part=>part.trim());if(!description||!Number.isFinite(Number(quantity))||Number(quantity)<=0||!Number.isFinite(Number(unitPrice))||Number(unitPrice)<0)throw Error(`Additional item line ${index+1} must be Description | Quantity | Unit price`);accessories.push({description:description.slice(0,120),quantity:Number(quantity),unitPrice:Number(unitPrice)})}checkpoint();for(const [element,[section,key]]of Object.entries(quoteFields))state[section][key]=$('#'+element).value.trim();state.quote.materialPricePerSqFt=numberValue('panelPrice');state.quote.taxRate=numberValue('taxRate',0,100);for(const type of REPORT_EDGE_TYPES)state.quote.trimPrices[type]=numberValue('price'+type);state.quote.accessories=accessories;state.quote.notes=$('#quoteNotes').value.slice(0,5000);$('#quoteDialog').close();toast('Customer and quote details saved with the project.')}catch(err){toast(err.message)}};
-function savePdfFile(mode) {
+// The hosted bundle includes the local PDF writer. Keep print available independently.
+function savePdfFile(mode){
  if(draft.length)return toast('Finish or cancel your drawing before exporting the PDF.');
  const snapshot=snapshotProject(state);
  snapshot.address=$('#address').value.trim();
  const edges={};
  for(const edge of edgeRecords())edges[edge.type]=(edges[edge.type]||0)+edge.length;
- const includePlans=mode==='full' && sharedProject.building?.parts?.some(part=>snapshot.building?.parts?.some(p=>p.id===part.id));
- void downloadProjectPDF({state:snapshot,edges},mode,includePlans);
+ const sheets=mode==='full' && typeof reportSheetsFor==='function' && reportSheetsFor(snapshot);
+ void downloadProjectPDF({state:snapshot,edges,readSheets:sheets},mode,Boolean(sheets));
 }
-$('#quickPDF').onclick=()=>savePdfFile('full');
-$('#downloadReport').onclick=()=>savePdfFile($('#reportType').value);
+if(typeof downloadProjectPDF==='function' && location.protocol.startsWith('http')){
+ $('#downloadReport').hidden=false;
+ $('#pdfHelp').textContent='Full project PDFs include an editable model with panel settings. Use Save project for a complete workspace backup.';
+ $('#downloadReport').onclick=()=>savePdfFile($('#reportType').value);
+ if($('#quickPDF'))$('#quickPDF').onclick=()=>savePdfFile('full');
+}
 $('#createReport').onclick=async()=>{if(!state.faces.length&&!getWalls(state).length)return toast('Add a wall or roof before creating a report.');const reportType=$('#reportType').value,option=REPORT_TYPES[reportType]||REPORT_TYPES.full,reportWindow=window.open('','_blank');if(!reportWindow)return toast('The report window was blocked. Allow pop-ups for this site and try again.');reportWindow.document.write('<!doctype html><title>Preparing roof report…</title><p style="font:16px Arial;padding:30px">Preparing measurements and roof views…</p>');try{let images=[];if(option.views){if(!viewerPromise)viewerPromise=getWebGLViewer().then(module=>module.createViewer($('#three')));viewer=await viewerPromise;viewer.update(state,summary,option.panels,false);images=viewer.captureViews();viewer.update(state,summary,$('#showPanels').checked,false)}const html=buildReportHtml({state,summary,edgeTotals:getEdgeTotals(),cutGroups:cutGroups(),images,reportType});reportWindow.document.open();reportWindow.document.write(html);reportWindow.document.close();reportWindow.focus();reportWindow.addEventListener('load',()=>setTimeout(()=>reportWindow.print(),250),{once:true});toast(`${option.label} prepared. Choose Save as PDF in the print window.`)}catch(err){reportWindow.close();console.error(err);toast('Could not create the report: '+err.message)}};
 function confirmReplacement(message,action){
  if($('#replacementPrompt'))return Promise.resolve(false);
@@ -1540,6 +1548,245 @@ function buildingTrimParts(state,settings){
 }
 
 return {roofEdgeBand,buildingTrimParts};
+};
+factories["cad-measurements"]=function(){
+// Read coordinated CAD sheets in displayed page points. Only printed values
+// become measurements. Spacing, plotted scale and schedules corroborate them.
+const floorTitle = /^(?:(?:MAIN|FIRST|GROUND|1ST) )?FLOOR PLAN$/;
+const viewTitle = /^(FRONT|REAR|NORTH|SOUTH|WEST|EAST) (?:EXTERIOR )?ELEVATION$/;
+const roofTitle = /^ROOF (?:FRAMING )?PLAN$/;
+const areaLabel = /^(LIVING AREA|HEATED AREA|CONDITIONED AREA|(?:\d+-CAR )?GARAGE|ENCLOSED AREA|BUILDING FOOTPRINT)\s*:?\s*(.*)$/;
+const distinct = values => [...new Set(values)];
+const printed = n => Number(n.toFixed(4));
+
+function linesOn(page) {
+  return page.lines.filter(l => typeof l.text==='string' && l.text.length<=128 &&
+    [l.x,l.y,l.height].every(Number.isFinite) && l.height>0 && (l.axis==='x'||l.axis==='y'))
+    .map(l => ({...l, text:l.text.trim().toUpperCase().replace(/[′’‘]/g,"'").replace(/[″“”]/g,'"')
+      .replace(/[–—−]/g,'-').replace(/\s+/g,' ')}));
+}
+
+// One architectural scale per view sheet, in paper points per building foot.
+function drawingScale(lines) {
+  const scales=[];
+  for(const l of lines) {
+    const m=/^(?:SCALE\s*:?\s*)?(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+))?\s*"\s*=\s*1\s*'(?:\s*-?\s*0\s*")?$/.exec(l.text);
+    if(m)scales.push(72*Number(m[1])/Number(m[2]||1));
+  }
+  const [scale,...other]=distinct(scales);
+  return !other.length && scale>=1 && scale<=144 ? scale : null;
+}
+
+function dimensions(lines) {
+  const result=[];
+  for(const line of lines) {
+    const m=/^(\d{1,3}(?:\.\d+)?)\s*'(?:\s*-?\s*(\d{1,2}(?:\.\d+)?)\s*")?$/.exec(line.text);
+    if(!m || Number(m[2])>=12 || (m[2] && m[1].includes('.')))continue;
+    const ft=Number(m[1])+Number(m[2]||0)/12;
+    if(ft<=0 || ft>500)continue;
+    const half=Number.isFinite(line.right)?(line.right-line.x)/2:0;
+    // Conventional vertical CAD lettering runs from bottom to top.
+    const [pos,lane]=line.axis==='x'?[line.x+half,line.y]:[line.y-half,line.x];
+    result.push({ft,pos,lane,h:line.height,axis:line.axis});
+  }
+  return result;
+}
+
+// A total floor area may include open porches. Only use explicit enclosure
+// labels, or an independently itemized living area plus attached garage.
+function enclosedArea(lines) {
+  const amounts={};
+  let labels=0;
+  for(const l of lines) {
+    const part=areaLabel.exec(l.text);
+    if(!part || l.axis!=='x')continue;
+    if(++labels>32)return null;
+    const items=part[2]?[part[2]]:lines.filter(x=>x.axis==='x' && x.x>l.x &&
+      x.x-l.x<24*l.height && Math.abs(x.y-l.y)<.4*l.height).map(x=>x.text);
+    for(const str of items) {
+      const m=/^(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:SF|SQ\.?\s*FT\.?|FT²)$/.exec(str);
+      if(!m)continue;
+      const key=/GARAGE/.test(part[1])?'garage':/ENCLOSED|FOOTPRINT/.test(part[1])?'area':'living';
+      const area=Number(m[1].replace(/,/g,''));
+      if(!area || area>250000 || amounts[key]!==undefined)return null;
+      amounts[key]=area;
+    }
+  }
+  const sum=amounts.living && amounts.living+(amounts.garage||0);
+  if(amounts.area && sum && Math.abs(amounts.area-sum)>1)return null;
+  return amounts.area||sum;
+}
+
+// Outside dimensions are repeated on opposite sides and center on the same
+// span. A missing area table requires independent, balanced dimension chains.
+function spans(dims,axis,scale) {
+  const marks=dims.filter(m=>m.axis===axis);
+  const spans=[];
+  for(const m of marks) {
+    if(m.ft<4)continue;
+    const repeated=marks.filter(t=>t.ft===m.ft && Math.abs(t.pos-m.pos)<m.h);
+    if(repeated.length<2 || repeated[0]!==m)continue;
+    const min=Math.min(...repeated.map(t=>t.lane)),max=Math.max(...repeated.map(t=>t.lane));
+    if(max-min<4*scale)continue;
+    spans.push({...m,min,max});
+  }
+  return spans;
+}
+
+function chained(span,dims,scale) {
+  const along=dims.filter(t=>t.axis===span.axis);
+  // Look on each side for a three-segment run and its nearby overall dimension.
+  const ends=[];
+  for(const dir of [-1,1]) {
+    const lane=dir<0?span.min:span.max;
+    const row=along.filter(t=>Math.abs(t.lane-lane)<span.h*.5);
+    const segment=sign=>row.filter(t=>Math.abs(t.pos-span.pos-sign*scale*(span.ft+t.ft)/2)<span.h);
+    const left=segment(-1),right=segment(1);
+    if(left.length!==1 || right.length!==1)return false;
+    const a=left[0].ft,b=right[0].ft;
+    const total=along.some(t=>Math.abs(t.ft-(a+span.ft+b))<1e-5 &&
+      Math.abs(t.pos-span.pos-scale*(b-a)/2)<span.h &&
+      (t.lane-lane)*dir>0 && (t.lane-lane)*dir<10*span.h);
+    if(!total)return false;
+    ends.push([a,b]);
+  }
+  return ends[0].every((v,i)=>v===ends[1][i]);
+}
+
+function footprint(lines,scale,dims) {
+  const area=enclosedArea(lines);
+  if(area===null)return null;
+  const run=axis=>spans(dims,axis,scale).filter(s=>area || chained(s,dims,scale));
+  const across=run('x'),along=run('y');
+  const brackets=(axis,span)=>axis.min<=span.pos-span.ft*scale/2+span.h &&
+    axis.max>=span.pos+span.ft*scale/2-span.h;
+  const options=[];
+  for(const w of across)for(const d of along) {
+    if(!brackets(w,d)||!brackets(d,w))continue;
+    if(area && Math.abs(w.ft*d.ft-area)>1)continue; // Two independently rounded SF labels.
+    options.push({width:w.ft,depth:d.ft,center:d.pos,area});
+  }
+  return options.length===1?options[0]:null;
+}
+
+// Locate the printed wall height between the explicit floor and ceiling
+// datums. Exclude door heights and overall ridge heights from consideration.
+function elevationHeights(lines,scale,dims) {
+  const captions=lines.filter(l=>l.axis==='x'&&viewTitle.test(l.text));
+  if(captions.length>16)return {};
+  const result={};
+  for(const title of captions) {
+    const label=viewTitle.exec(title.text)[1];
+    if(result[label]!==undefined)return {};
+    const floors=lines.filter(l=>/^FLOOR (?:LVL\.?|LEVEL)$/.test(l.text) &&
+      l.y<title.y && title.y-l.y<8*title.height);
+    if(floors.length!==1)continue;
+    const floor=floors[0];
+    const ceilings=lines.filter(l=>/^CEILING (?:LVL\.?|LEVEL)$/.test(l.text) &&
+      Math.abs(l.x-floor.x)<3*floor.height && l.y<floor.y &&
+      !captions.some(c=>l.y<c.y&&c.y<floor.y));
+    if(ceilings.length!==1)continue;
+    const delta=floor.y-ceilings[0].y;
+    const values=distinct(dims.filter(d=>d.axis==='y' && d.ft<=200 && d.ft>=1 &&
+      Math.abs(d.ft*scale-delta)<scale/12 && Math.abs(d.pos-(floor.y-delta/2))<d.h*1.5).map(d=>d.ft));
+    if(values.length===1)result[label]=values[0];
+  }
+  return result;
+}
+
+function frontDirection(floor) {
+  const {lines,depth,center,scale}=floor;
+  function side(name) {
+    const label=new RegExp('^'+name+' (?:PATIO|PORCH|ENTRY|DECK)$');
+    const marks=lines.filter(l=>label.test(l.text));
+    const signs=distinct(marks.map(l=>Math.abs(l.y-center)<depth*scale*.4?0:Math.sign(l.y-center)));
+    return signs.length===1?signs[0]:0;
+  }
+  const front=side('FRONT');
+  return front && front===-side('REAR') ? (front>0?'South':'North') : null;
+}
+
+function cadMeasurements(pages) {
+  const values={},sources={},notes=[],result={values,sources,notes};
+  const floors=[],views=[],pitches=[];
+  for(const page of pages) {
+    const lines=linesOn(page);
+    if(lines.some(l=>roofTitle.test(l.text))) {
+      for(const line of lines) {
+        const m=/^(\d+(?:\.\d+)?)\s*[:/]\s*12$/.exec(line.text);
+        if(m)pitches.push({value:Number(m[1]),page:page.number});
+      }
+    }
+    const floor=lines.filter(l=>l.axis==='x'&&floorTitle.test(l.text)).length;
+    const elevation=lines.some(l=>l.axis==='x'&&viewTitle.test(l.text));
+    if(!floor&&!elevation)continue;
+    const scale=drawingScale(lines);
+    // Sheet directories often repeat view names without any dimensions.
+    // Bound searches before attempting pairwise matching.
+    if(!scale||lines.length>2500)continue;
+    const dims=dimensions(lines);
+    if(dims.length<2||dims.length>750)continue;
+    if(floor>1 || (floor && floors.length))return result;
+    if(floor)floors.push({page:page.number,scale,lines,...footprint(lines,scale,dims)});
+    if(elevation)views.push({page:page.number,heights:elevationHeights(lines,scale,dims)});
+  }
+  if(!floors[0]?.width)return result;
+  const f=floors[0];
+  const basis=f.area?f.area+' sq ft of enclosed floor area':'matching dimension chains';
+  values.width=f.width;values.depth=f.depth;
+  sources.width=sources.depth='Sheet '+f.page+' · Opposite dimensions show '+printed(f.width)+' × '+printed(f.depth)+' ft, checked against '+basis+'.';
+  notes.push('Check the rectangular enclosure. Review roof overhangs, covered porches, canopies and openings separately.');
+  if(pitches.length<2 || distinct(pitches.map(p=>p.value)).length!==1)return result;
+  const pitch=pitches[0].value;
+  if(!(pitch>0 && pitch<=24))return result;
+  values.pitch=pitch;
+  sources.pitch='Sheet '+pitches[0].page+' · Roof slope '+pitch+'/12.';
+  const front=frontDirection(f);
+  const directions=[['NORTH','SOUTH','North','South',f.depth],['EAST','WEST','East','West',f.width]];
+  if(front)directions.push(['FRONT','REAR',front,front==='South'?'North':'South',f.depth]);
+  const pairs=[];
+  for(const {page,heights} of views)for(const [a,b,first,second,run] of directions) {
+    const firstHeight=heights[a],secondHeight=heights[b];
+    if(!firstHeight||!secondHeight)continue;
+    // Compare the reported change in height with a full-span rise to 1/4 inch.
+    if(firstHeight===secondHeight || Math.abs(Math.abs(firstHeight-secondHeight)*12-run*pitch)>.25)return result;
+    pairs.push({page,first,second,firstHeight,secondHeight,relative:a==='FRONT'});
+  }
+  if(pairs.length!==1)return result;
+  const {page,first,second,firstHeight,secondHeight,relative}=pairs[0];
+  values.roofType='shed';values.wallHeight=Math.min(firstHeight,secondHeight);
+  values.downslope=firstHeight<secondHeight?first:second;
+  sources.wallHeight=sources.roofType=sources.downslope='Sheet '+page+' · '+first+' wall '+printed(firstHeight)+' ft, '+second+' wall '+printed(secondHeight)+' ft. The height difference matches one slope at '+pitch+'/12.';
+  if(relative)notes.push('Front and rear labels place the front at model '+front.toLowerCase()+'. Confirm orientation and the low eave against the elevations.');
+  return result;
+}
+
+return {cadMeasurements};
+};
+factories["drawing-content"]=function(){
+// Page labels alone cannot prove that the linework or markups are the same.
+// Match lossless PDF rewrites only when the embedded artwork also matches.
+async function drawingEvidence(file,pages,lib){
+  const bytes=await file.arrayBuffer();
+  const pdf=await lib.PDFDocument.load(bytes,{updateMetadata:false,throwOnInvalidObject:true});
+  if(pdf.getPageCount()!==pages.length)return null;
+  const objects=pdf.context.enumerateIndirectObjects();
+  if(objects.length>12000)return null;
+  const streams=[];
+  const hash=async bytes=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  for(const [,obj] of objects){
+    if(!(obj instanceof lib.PDFRawStream))continue;
+    const type=String(obj.dict.get(lib.PDFName.of('Type')));
+    if(['/Metadata','/ObjStm','/XRef'].includes(type))continue;
+    if(streams.length>=1200)return null;
+    streams.push(await hash(obj.getContents()));
+  }
+  if(streams.length<pages.length)return null;
+  const layout=pages.map(p=>[p.width,p.height,p.annotations,p.lines.map(l=>[l.text,Math.round(l.x*10),Math.round(l.y*10),l.axis])]);
+  return new TextEncoder().encode('Taylor Metal reviewed page contents v1\0'+JSON.stringify([streams.sort(),layout]));
+}
+
+return {drawingEvidence};
 };
 factories["file-import"]=function(){
 // Read just the header to route local files without trusting the filename or MIME type.
@@ -2781,6 +3028,8 @@ return {detectElevationOpenings};
 };
 factories["plan-import-ui"]=function(){
 const {readPlanPdf}=use("plan-reader");
+const {readReportModel}=use("report-import");
+const {lookupDrawingCopy}=use("reviewed-plans");
 const {recognizePlan}=use("plan-recognition");
 const {detectElevationOpenings}=use("plan-contours");
 
@@ -2830,7 +3079,9 @@ function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,onOpenEx
   const body=el('div',undefined,'pi-body'), source=el('section'), review=el('section');
   const file=field(source,'Plan file','file');
   file.accept='.pdf,image/png,image/jpeg,image/webp';
-  source.append(el('p','Choose a PDF, PNG, JPEG or WebP. The drawing is read in your browser. The PDF reader loads from this site.','pi-help'));
+  const changeFile=button('Choose another file',()=>file.click());
+  source.append(changeFile);
+  source.append(el('p','Choose blueprints or a full project PDF. PNG, JPEG and WebP drawings also work. Files are read in this browser.','pi-help'));
   const status=el('p',undefined,'pi-status');status.setAttribute('role','status');source.append(status);
   const localDrawing=el('a','View the original PDF','pi-ref');
   localDrawing.target='_blank';localDrawing.rel='noopener noreferrer';source.append(localDrawing);
@@ -2840,7 +3091,19 @@ function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,onOpenEx
     try{await onOpenExample(savedExample);}
     catch(error){setStatus('The saved model could not be opened. '+error.message);}
   });
-  source.append(openExample);
+  const modelInfo=el('section',undefined,'pi-model');
+  const modelTitle=el('strong'),modelCounts=el('p'),modelHelp=el('p',undefined,'pi-help');
+  modelInfo.append(modelTitle,modelCounts,openExample,modelHelp);
+  source.append(modelInfo);
+  style.textContent+=' .pi-model{padding:14px;background:#12364b;border-radius:9px;border:1px solid #32708c;overflow-wrap:anywhere}.pi-model strong{font-size:18px;color:#fff}.pi-model p{font-size:13px;line-height:1.45}.pi-model button{width:100%;min-height:44px;background:#55d5fa;color:#062539;font-weight:bold}.pi-model .pi-help{margin:0}.pi-body.pi-report{grid-template-columns:minmax(0,1fr);max-width:780px;margin:auto}.pi-status{overflow-wrap:anywhere}';
+  function showModel(project,report=false){
+    if(!project||!onOpenExample)return;
+    savedExample=project;
+    modelTitle.textContent=project.quote?.projectName||'Reviewed building';
+    modelCounts.textContent=project.faces.length+' roof planes · '+(project.wallOpenings?.length||0)+' openings';
+    modelHelp.textContent=report?'Opens editable geometry and panel settings at a neutral location. Verify measurements before ordering.':'Opens the reviewed model. To change measurements first, use the review form and Add building to project.';
+    modelInfo.hidden=false;openExample.hidden=false;
+  }
   const preview=el('div'), sheetList=field(preview,'Sheet','text');
   const pagePicker=el('select');sheetList.replaceWith(pagePicker);
   const surface=el('div',undefined,'pi-sheet'), instructions=el('p',undefined,'pi-help');
@@ -2917,6 +3180,8 @@ function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,onOpenEx
   }
   function reset() {
     releaseSource();activeFile=null;savedExample=null;openExample.hidden=true;rows=[];notes=[];rowsArea.replaceChildren();evidenceList.replaceChildren();pagePicker.replaceChildren();
+    file.parentElement.hidden=false;changeFile.hidden=true;
+    modelInfo.hidden=true;body.classList.remove('pi-report');calibrate.hidden=false;
     shedLayout=null;layoutBox.hidden=true;includeLayout.checked=false;
     roofDetails.open=false;roofList.replaceChildren();openingsBox.open=true;
     for(const input of Object.values(inputs)) {input.disabled=false;input.value='';input.title='';}
@@ -2991,6 +3256,7 @@ function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,onOpenEx
   async function selectFile(input,kind) {
     reset();if(!input)return;
     activeFile=input;
+    file.parentElement.hidden=true;changeFile.hidden=false;
     const token=generation;controller=new AbortController();
     const alive=()=>token===generation;
     try {
@@ -3004,8 +3270,7 @@ function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,onOpenEx
       let summary='';
       if(matched){
         populate(reviewedPlan.review,input.name);
-        savedExample=reviewedPlan.project;
-        openExample.hidden=!savedExample || !onOpenExample;
+        showModel(reviewedPlan.project);
         summary=input.name+' · Reviewed measurements and '+rows.length+' openings are ready to check.';
         setStatus(summary);
       }
@@ -3014,7 +3279,27 @@ function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,onOpenEx
         try {
           const loaded=await readPlanPdf(input,{signal:controller.signal,onProgress:(p,n)=>setProgress((matched?summary+' ':'')+'Reading sheet '+p+' of '+n+'…',token)});
           if(!alive()){await loaded.destroy();return;}
-          doc=loaded;if(!matched)recovered=recognizePlan(doc.pages);
+          doc=loaded;
+          if(!matched){
+            const report=await readReportModel(loaded);
+            if(!alive())return;
+            if(report){
+              matched=true;
+              body.classList.add('pi-report');calibrate.hidden=true;
+              summary=report.notice;setStatus(summary);
+              showModel(report.project,true);
+            }else{
+              const copy=await lookupDrawingCopy(input,doc.pages,typeof loadWriter==='function'?loadWriter:null);
+              if(!alive())return;
+              if(copy){
+                matched=true;
+                populate(copy.review,input.name);
+                showModel(copy.project);
+                summary='The drawing content matches a reviewed model. Check for revisions before using it.';
+                setStatus(summary);
+              }else recovered=recognizePlan(doc.pages);
+            }
+          }
         } catch(err) {
           if(!alive())return;
           if(!reviewedPlan)throw err;
@@ -3038,7 +3323,9 @@ function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,onOpenEx
       pagePicker.value='1';preview.hidden=!count;
       if(count) await showSheet(1);
       if(!alive())return;
-      if(count && canvas) setStatus(matched?summary:'Drawing ready. Check each proposed measurement and opening.');
+      if(count && canvas) setStatus(matched?summary:recovered?.sources?.width?.includes('Opposite dimensions')?
+        'Main footprint detected. Review the roof, porches and openings before adding the building.':
+        'Drawing ready. Check each proposed measurement and opening.');
     } catch(err) {
       if(!alive())return;
       reset();file.value='';setStatus(err.message||'The drawing could not be opened.');
@@ -3238,6 +3525,25 @@ const pageLimit = 100;
 const itemLimit = 150000;
 const textLimit = 3000000;
 
+let readerPromise;
+async function hostedReader() {
+  // Both online planners use the same PDF.js build and worker from this site.
+  const unpack=async name=>{
+    const base=location.pathname.endsWith('/dist/')||location.pathname.endsWith('/dist/index.html')?'../share/':'./share/';
+    const res=await fetch(base+name,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(30000)});
+    if(!res.ok)throw Error('Missing PDF reader.');
+    const data=await res.arrayBuffer();
+    if(!data.byteLength||data.byteLength>4*1024*1024)throw Error('Invalid PDF reader.');
+    const src=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    return URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+  };
+  const [src,worker]=await Promise.all([unpack('reader.bin'),unpack('worker.bin')]);
+  try{
+    const lib=await import(src);
+    lib.GlobalWorkerOptions.workerSrc=worker;
+    return lib;
+  }finally{URL.revokeObjectURL(src);}
+}
 async function pdfLibrary(){return sharedReader()}
 
 // Coordinates are in sheet points after page rotation, measured from the top left.
@@ -3271,7 +3577,7 @@ async function sheetText(page, viewport, budget) {
           current.text += separator + str;
           current.right = x+width;
         } else {
-          current = { text:str, x, y, right:x+width, height };
+          current = {text:str,x,y,right:x+width,height,axis:horizontal?'x':Math.abs(endX-x)<height*0.12?'y':''};
           lines.push(current);
         }
         if (item.hasEOL || !horizontal) current = null;
@@ -3310,9 +3616,7 @@ async function readPlanPdf(file, { onProgress, signal } = {}) {
   const task = pdfjs.getDocument({
     data, isEvalSupported:false, enableXfa:false, maxImageSize:32000000,
     canvasMaxAreaInBytes:64000000, stopAtErrors:true, useSystemFonts:true,
-    standardFontDataUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.624/standard_fonts/',
-    cMapUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.624/cmaps/', cMapPacked:true,
-    wasmUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.4.624/wasm/'
+    useWorkerFetch:false
   });
   let destroyed = false;
   function destroy() {
@@ -3350,7 +3654,15 @@ async function readPlanPdf(file, { onProgress, signal } = {}) {
       await page.render({canvas,viewport,annotationMode,background:'#ffffff'}).promise;
       return {scale,width:canvas.width,height:canvas.height};
     }
-    return {pages,renderPage,destroy};
+    async function modelAttachment(){
+      const entries=await pdf.getAttachments();
+      if(!entries)return null;
+      const model=Object.values(entries).find(item=>item.filename==='roof-planner-model.json');
+      if(!model)return null;
+      if(!model.content?.length||model.content.length>5e6)throw Error('The model attachment is empty or too large. Open a saved project JSON instead.');
+      return model.content;
+    }
+    return {pages,renderPage,destroy,modelAttachment};
   } catch (error) {
     await destroy();
     if (error?.name==='PasswordException') throw new Error('This drawing is password protected. Import an unlocked copy.');
@@ -3361,6 +3673,7 @@ async function readPlanPdf(file, { onProgress, signal } = {}) {
 return {readPlanPdf};
 };
 factories["plan-recognition"]=function(){
+const {cadMeasurements}=use("cad-measurements");
 // Parse explicit drawing annotations. All results are candidates for review.
 // Linear quantities are feet. Unlabeled measurements stay attached to the source sheet.
 const integer = String.raw`\d+(?:\.\d+)?`;
@@ -3507,6 +3820,17 @@ function recognizePlan(pages) {
       if (row) openingRows.push(row);
     }
   }
+  const cad=cadMeasurements(pages);
+  const disagree=(cad.values.roofType==='shed' && candidates.has('ridge')) || Object.entries(cad.values).some(([key,value])=>{
+    const set=candidates.get(key);
+    return set && (set.size!==1 || !set.has(value));
+  });
+  if(disagree){
+    notes.push('The dimension chains disagree with labeled measurements. Check the footprint and roof elevations before adding a building.');
+  }else{
+    for(const [key,value] of Object.entries(cad.values))offer(key,value,cad.sources[key]);
+    notes.push(...cad.notes);
+  }
   const values={},sources={};
   for (const [key,matches] of candidates) {
     if (matches.size===1) { const [value,source]=matches.entries().next().value; values[key]=value; sources[key]=source; }
@@ -3603,6 +3927,131 @@ function porchPostSides(face, data) {
 }
 
 return {porchPostSides};
+};
+factories["portable-model"]=function(){
+const {parseProject, snapshotProject, PROJECT_VERSION}=use("project");
+const {FT, distance, project, unproject, toUV}=use("geometry");
+
+// A PDF carries the editable model only. Save project remains the full
+// workspace backup, including the original location, pricing and annotations.
+const byteLimit = 5_000_000;
+const origin = {lat:0, lng:0};
+function checkSize(text) {
+  if (text.length > byteLimit || new TextEncoder().encode(text).length > byteLimit)
+    throw Error('The embedded model exceeds the 5 MB project limit.');
+}
+
+// The project title, part, roof and wall labels and material names are visible
+// in the report. Never carry a local path into any of these fields.
+function label(value, fallback) {
+  return /\\|(?:^|\s)(?:[a-z]:|\.{0,2}|~)\/\S|(?:file|https?):\/|\S+\/\S+\/\S+/i.test(value) ? fallback : value;
+}
+
+function modelSnapshot(source) {
+  const p = parseProject(source);
+  const parts = p.building?.parts || (p.building ? [p.building] : []);
+  const start = p.faces[0]?.points[0] || parts[0]?.footprint[0] || p.walls[0]?.a;
+  if (!start) throw Error('The embedded model has no roof or walls.');
+
+  // Translate the first vertex to zero in the planner's metric tangent plane.
+  // Subtracting degrees directly would distort longitude at other latitudes.
+  const anchor = project(start,p.origin);
+  const neutral = !p.origin.lat && !p.origin.lng && !anchor.x && !anchor.y;
+  function relocate(point) {
+    if (neutral) return point;
+    const {x,y} = project(point,p.origin);
+    return unproject({x:x-anchor.x,y:y-anchor.y},origin);
+  }
+
+  // IDs and edge selection keys may contain site coordinates or user-provided
+  // identifiers. Rebuild every reference, including walls derived from parts.
+  const roofIds = new Map(), wallIds = new Map();
+  function linkWall(oldId,newId) {
+    if (wallIds.has(oldId)) throw Error('The model contains duplicate wall identifiers.');
+    wallIds.set(oldId,newId);
+  }
+  const faces = p.faces.map((face,i)=>{
+    const id = 'roof-'+(i+1);
+    roofIds.set(face.id,id);
+    const points = face.points.map(relocate);
+    const across = points.map(pt=>toUV(project(pt,origin),face.bearing).x);
+    if (Math.ceil((Math.max(...across)-Math.min(...across)-1e-8)/(p.settings.width/12*FT)) > 3000)
+      throw Error('The model exceeds the panel limit on a roof plane.');
+    return {...face,id,points,name:label(face.name,'Roof '+(i+1))};
+  });
+  const outlines = p.outlines.map((outline,i)=>({
+    id:'outline-'+(i+1), name:'Roof outline '+(i+1), points:outline.points.map(relocate)
+  }));
+  function checkWall(a,b) {
+    const widthFeet = distance(project(a,origin),project(b,origin))/FT;
+    if (Math.ceil(widthFeet/(p.wallPanels.width/12)-1e-7)>12000)
+      throw Error('The model exceeds the panel limit on a wall.');
+  }
+  const walls = p.walls.map((wall,i)=>{
+    const id = 'wall-'+(i+1), a = relocate(wall.a), b = relocate(wall.b);
+    linkWall(wall.id,id);
+    checkWall(a,b);
+    return {id,a,b,name:label(wall.name,'Wall '+(i+1)),height:wall.height};
+  });
+  const sections = parts.map((part,i)=>{
+    const id = part.id ? 'section-'+(i+1) : 'building-'+i;
+    const footprint = part.footprint.map(relocate);
+    footprint.forEach((pt,j)=>{
+      linkWall((part.id||'building-'+i)+':'+j,id+':'+j);
+      checkWall(pt,footprint[(j+1)%footprint.length]);
+    });
+    const section = {footprint,wallHeight:part.wallHeight};
+    if (part.id) {
+      section.id = id;
+      section.name = label(part.name,'Section '+(i+1));
+    }
+    if (part.roofFaceIds) section.roofFaceIds = part.roofFaceIds.map(key=>roofIds.get(key));
+    return section;
+  });
+  const building = p.building?.parts ? {kind:'multi-gable',parts:sections}
+    : p.building ? {kind:'gable',...sections[0]} : null;
+  const wallOpenings = p.wallOpenings.map((o,i)=>({
+    ...o,id:'opening-'+(i+1),wallId:wallIds.get(o.wallId)
+  }));
+
+  const {settings,wallPanels,trim,materials} = p;
+  for (const option of [settings,wallPanels,trim]) {
+    if (typeof option.color !== 'string') throw Error('Invalid color in embedded model.');
+  }
+  materials.panelType = label(materials.panelType,'Standing seam');
+  materials.colorName = label(materials.colorName,'Custom color');
+  materials.gauge = label(materials.gauge,'Unspecified');
+  if (wallPanels.colorName) wallPanels.colorName = label(wallPanels.colorName,'Custom color');
+  // Start from an allowlist. Omit customer records, planSource, panelOverrides,
+  // dates, prices, notes, map state, camera and all previous selection keys.
+  const clean = snapshotProject({
+    origin,faces,outlines,building,walls,wallOpenings,settings,wallPanels,trim,materials,
+    quote:{projectName:label(p.quote.projectName,'Roof project')}
+  },{step:5,view:'three',showPanels:true,selectedFaceId:faces[0]?.id||null});
+  return parseProject(clean);
+}
+
+function portableModel(state) {
+  const model = modelSnapshot(state);
+  checkSize(JSON.stringify(model));
+  return model;
+}
+
+function readPortableModel(raw) {
+  if (raw instanceof Uint8Array) {
+    if (raw.byteLength>byteLimit) throw Error('The embedded model exceeds the 5 MB project limit.');
+    raw = new TextDecoder('utf-8',{fatal:true}).decode(raw);
+  }
+  if (typeof raw==='string') {
+    checkSize(raw);
+    raw = JSON.parse(raw);
+  } else if (raw && typeof raw==='object') checkSize(JSON.stringify(raw));
+  if (raw?.version!==PROJECT_VERSION) throw Error('Unsupported embedded model version.');
+  // Reapply the same allowlist even if a third party supplied the attachment.
+  return portableModel(raw);
+}
+
+return {portableModel,readPortableModel};
 };
 factories["preview-workshop"]=function(){
 const {createProjectState}=use("project");
@@ -3780,6 +4229,50 @@ function parseProject(input){
 
 return {PROJECT_VERSION,EDGE_TYPES,REPORT_EDGE_TYPES,createProjectState,snapshotProject,parseProject};
 };
+factories["report-import"]=function(){
+const {readPortableModel}=use("portable-model");
+const {lookupPrintedReport}=use("reviewed-plans");
+const {summarize}=use("geometry");
+const {wallPanelLayout}=use("wall-panels");
+
+function printedCount(lines,header){
+  // The three metrics share one row of captions and one row of numbers.
+  const label=lines.find(item=>item.text===header);
+  if(!label)return null;
+  const number=lines.find(item=>Math.abs(item.x-label.x)<2 && item.y>label.y && item.y-label.y<46 && /^[0-9,]+$/.test(item.text));
+  return number?Number(number.text.replaceAll(',','')):null;
+}
+
+function verifyReportModel(raw,pages){
+  const project=readPortableModel(raw);
+  const {faces,origin,settings}=project;
+  const roof=summarize(faces,origin,settings),walls=wallPanelLayout(project);
+  const lines=pages[0].lines;
+  if(printedCount(lines,'ROOF & CANOPIES')!==roof.count ||
+     printedCount(lines,'WALL SIDING')!==walls.count ||
+     printedCount(lines,'TOTAL PANELS')!==roof.count+walls.count){
+    throw Error('The model panel counts disagree with this PDF. Use the original drawings or a saved project JSON.');
+  }
+  return project;
+}
+
+async function readReportModel(doc){
+  const first=doc.pages[0]?.lines || [];
+  if(first[0]?.text!=='TAYLOR METAL PRODUCTS'||first[1]?.text!=='PROJECT REPORT')return null;
+  // Never feed cut table rows to the generic door and window parser.
+  try {
+    const bytes=await doc.modelAttachment();
+    const raw=bytes || (await lookupPrintedReport(doc.pages))?.project;
+    if(!raw)return {notice:'This older report has no matching editable model. Open the original plan PDF or saved project JSON to build it.'};
+    const project=verifyReportModel(raw,doc.pages);
+    return {project,notice:bytes?'Editable model included in this PDF.':'Reviewed model matched to the printed schedule. Check any later drawing changes.'};
+  }catch{
+    return {notice:'The model in this report could not be validated. Open the original drawings or a saved project JSON.'};
+  }
+}
+
+return {verifyReportModel,readReportModel};
+};
 factories["report"]=function(){
 const {roofTrimLayout}=use("roof-trim");
 const {getPanelProfile,selectedPan}=use("panel-catalog");
@@ -3844,11 +4337,15 @@ function buildReportHtml({state,summary,edgeTotals,cutGroups,images=[],reportTyp
 return {REPORT_TYPES,quoteTotals,buildReportHtml};
 };
 factories["reviewed-plans"]=function(){
+const {drawingEvidence}=use("drawing-content");
 // A reviewed drawing can be restored offline by selecting the original PDF.
 // The browser derives the unlock key from the complete file, including its annotations.
 const reviewedFiles = [
-  {"size":3038557,"iv":"S8MLcflINlLbd6zl","data":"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"},
-  {"size":1822017,"iv":"86oy+Ajv/8RdbmYA","data":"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"}
+  {"size":3038557,"iv":"S8MLcflINlLbd6zl","data":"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","art":{"shape":[[612,792,13,0],[612,792,5,20]],"iv":"lxcND5NHt9QtC2fc","data":"oxmavztAtP9/TTXkiiEu7X78qV53bN8z3vDTFnMiUf6vstOq/jwB2BebDcRCWrH/"}},
+  {"size":1822017,"gzip":true,"iv":"myE+To+WZyXmeCp/","data":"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","art":{"shape":[[2592,1728,60,0],[2592,1728,500,0],[2592,1728,88,0],[2592,1728,197,0],[2592,1728,160,0],[2592,1728,257,0],[2592,1728,150,0],[2592,1728,103,0],[2592,1728,174,0],[2592,1728,91,0]],"iv":"DEN71D6GKdYo/gP6","data":"3dQvrfOsZbZsITB7OOk9wmf99lqHo8ASsrgP/Wl5vt34Z1idCLRuj/5NF93Gj/FS"}},
+  {"reportSheets":27,"gzip":true,"iv":"XZTN3K/bCa5NGMQx","data":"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"},
+  {"reportSheets":22,"gzip":true,"iv":"jeUDR49al3FaHER6","data":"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"},
+  {"reportSheets":16,"gzip":true,"iv":"WQzdh+2WvcxkqfY3","data":"IGrKJ9G2ZqcCfoQHKZd/RVGge8yJpCdcHMKONF+yXwpJEPwxQegzFZN5hoNzLe1IgceCaR0iYa0eQIU0AO6Y+I5kPhv1R0dPJ9/pLUZC8JKV/w3SJnTQyrxr68ER6VdFP87jsGWNxJnKQc7Qy9ipKpZUBzsZ4Dvnm2Cj2IJo/5ePHjXWnjZ2xmPr0XX4PvvTI1S7OMNpa2pzjuAmipkMnOEbWwJxEBAERKH4i5WoVWgE1QB2buZ+M/iPPBzuzuYZy4DIpdLuVv7jOnl/tTDh8x3xAoH2Q+CCMjTx8MFsJ1je9fnOrK+kGn66vo2Vd3Y0NiSxfa1NR/a8Etgm4+WOeG1iPnFXD6mFIfAO4IRKe8YZUbOcoF92bE19vzzl2rz+L/sp7ckYocTcb7rkwT4r1k34Zau1c0TEyvaHi/nnfvkw7XmYrYcw2biF51GRQCYJGxO2dn7JO0Of0iz1VjuCmKw97mFl+JMPCiNdAtpaf2DhXTyVbQSHEmBNOUE0wsAQoE/1mPHXzbXtaklc8GOoSSdBskFdCxKAUweiPehpKXqsxo4g0BQxWnG3OYYLKy/elw2ROJfSNEKLMT78b6638AW+oOsHQqqf0f/AEpBJK8vnyT9dbEuXeiSMUwzmktwkMzukjbBgROP1n9e4iH5bayyIIpTJKjvP893ydFmxf3Og04/1Dgr8+gyZBOcU53uL+TqX2bCRdmAFsnAOzLS89ImmH5cRtZNthx3Dfv4OcdOHi0juqa3wos/78jKoOUZbzNP7EjoOYzTHyKq+nY4iFAahbrx79R9MKXW/hfMeDixu7D+kkmovJqkO+kTI0n7ptTarekJ+S0QNLXsakFSjdyydYGhfDCrDXYYjcaOEHvsiMsKaE7P2pK06p4ffoGK0euukygjz6Yig4pV6ug46T7Is3olMFnysAePxfzhijauq203QpNhXIf8iahlvoa7w5fHsBeSU6RXxPvZ5b4jhBPXWC+Q7VoNtMbjIbU6SRMlj+pl8YDg9JdoA/pETdPOGzCKHTnTPRLDvK+J2RkRHp5zl7lAfWV7356x0UngWNwC509B0RKSSR/XtgrpmBUOgVvwBZqgj1UAKjs9+w9p7NCZ3BKvMyYVEow/aJm4pWeiuc+IUmwFY9+f4NuB4YDGFvgjhmT91Pm22x4rN9iLwMGLAOppjBm3hh0GgklbEpf+/S+Y2764j4C3UlxNvIWGvJoP6S5g4m8Vz/hSePP9uToTYOvStJlizlp54/C+Cb4Z4jKo4HZSsmkvz2F1PM6OBXZElmEFcHHaJ9zxEezKZQxKt4GguZeZQfujdSkr4+DafKSgU3Zk7UtFLKYqCJ9+5oC0tYGznzCXX03j9ZgmQV3q2W8e/9188Y07CDYFQdipGsaYcJtdw4gDaul7eUcsnG+XKu+SF7VhKbEsjxs/mJVyrRbypsGcXrz9NudeviNxsqaPL6kY0qGM/hU6dtSfKoeuEkXNDphY1AKkuVvbHmrtOuPZNimGZNBvaww4xyq8xlB+9qYds9PEi4IFy7t4JEiFctq/g8QizEEKjfNaAvKht1rJNzO/7pJK9S4PJLFJzRyk3jOnmOzPaFRLzPGgIr3rQZQjU9iKXTCFwDyD1+WG3desYO0acAmii48CF6x6a1qQsqA=="}
 ];
 
 function decodeBase64(text) {
@@ -3864,7 +4361,17 @@ async function lookupReviewedPlan(file) {
   const input = new Uint8Array(prefix.length + bytes.length);
   input.set(prefix);
   input.set(bytes, prefix.length);
+  return unlock(records,input);
+}
+
+async function unlock(records,input){
+  const subtle=globalThis.crypto.subtle;
   const digest = await subtle.digest('SHA-256', input);
+  return unlockDigest(records,digest);
+}
+
+async function unlockDigest(records,digest){
+  const subtle=globalThis.crypto.subtle;
   const key = await subtle.importKey('raw', digest, {name: 'AES-GCM'}, false, ['decrypt']);
   for (const record of records) {
     let plain;
@@ -3874,12 +4381,57 @@ async function lookupReviewedPlan(file) {
       if (error.name === 'OperationError') continue;
       throw error;
     }
+    if(record.gzip)plain=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     return JSON.parse(new TextDecoder().decode(plain));
   }
   return null;
 }
 
-return {lookupReviewedPlan};
+// Older project reports included vector cut tables but no model attachment.
+// Bind reviewed copies to all sheets' printed content. Only the generated
+// date on the cover is ignored. This never matches a drawing by name.
+function reportEvidence(pages) {
+  return new TextEncoder().encode('Taylor Metal printed schedule v1\0'+JSON.stringify(
+    pages.map((page,i)=>[
+      page.width,page.height,page.annotations,
+      page.lines.map(({x,y,text})=>[
+        Math.round(x*10),Math.round(y*10),
+        i===0&&x>420&&y>90&&y<110&&/^[A-Z][a-z]+ \d{1,2}, \d{4}$/.test(text)?'report date':text
+      ])
+    ])
+  ));
+}
+
+async function lookupPrintedReport(pages){
+  const matches=reviewedFiles.filter(record=>record.reportSheets===pages.length);
+  if(!matches.length||!globalThis.crypto?.subtle)return null;
+  return unlock(matches,reportEvidence(pages));
+}
+
+// A metadata-only Save As can reorder the PDF object table. Match using
+// drawing streams and the complete text layout, never dimensions alone.
+async function lookupDrawingCopy(file,pages,getLibrary){
+  if(!getLibrary || file.size>12*1024*1024 || !globalThis.crypto?.subtle)return null;
+  const shape=JSON.stringify(pages.map(p=>[p.width,p.height,p.lines.length,p.annotations.length]));
+  const candidates=reviewedFiles.filter(r=>r.art && JSON.stringify(r.art.shape)===shape);
+  if(!candidates.length)return null;
+  try{
+    const evidence=await drawingEvidence(file,pages,await getLibrary());
+    if(!evidence)return null;
+    const digest=await crypto.subtle.digest('SHA-256',evidence);
+    const key=await crypto.subtle.importKey('raw',digest,'AES-GCM',false,['decrypt']);
+    for(const record of candidates){
+      try{
+        const {iv,data}=record.art;
+        const original=await crypto.subtle.decrypt({name:'AES-GCM',iv:decodeBase64(iv)},key,decodeBase64(data));
+        return await unlockDigest([record],original);
+      }catch{ /* A different set can have the same sheet count. */ }
+    }
+  }catch{ /* Unsupported PDF encodings fall back to regular drawing review. */ }
+  return null;
+}
+
+return {lookupReviewedPlan,reportEvidence,lookupPrintedReport,lookupDrawingCopy};
 };
 factories["roof-trim-controls"]=function(){
 const {trimTypes,trimDimensions,readTrimSettings,roofTrimLayout}=use("roof-trim");
@@ -5451,7 +6003,11 @@ function drawWallPages(ctx,schedule) {
 let printLibPending;
 async function loadWriter(){
  if(!printLibPending)printLibPending=(async()=>{
-  const buf=await asset('writer.bin',2000000);
+  const path=document.getElementById('shareBar')?'writer.bin':'share/writer.bin';
+  const response=await fetch(path,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(30000)});
+  if(!response.ok)throw Error('PDF writer unavailable.');
+  const buf=await response.arrayBuffer();
+  if(!buf.byteLength||buf.byteLength>2000000)throw Error('Invalid PDF writer.');
   const js=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const url=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));
   try{return (await import(url)).default}finally{URL.revokeObjectURL(url)}
@@ -5475,6 +6031,16 @@ async function buildProjectFile(input,mode,includePlans,progress){
  progress('Preparing the report…');
  const lib=await loadWriter();
  const doc=await lib.PDFDocument.create();
+ let editable=false;
+ if(mode==='full'){
+  // A sanitized copy keeps the report useful without publishing the workspace.
+  try{
+   const model=use('portable-model').portableModel(state);
+   const data=new TextEncoder().encode(JSON.stringify(model));
+   await doc.attach(data,'roof-planner-model.json',{mimeType:'application/json',description:'Editable Roof Planner geometry and panel settings'});
+   editable=true;
+  }catch{ /* Still deliver the printable report and flag the missing attachment. */ }
+ }
  const reg=await doc.embedFont(lib.StandardFonts.Helvetica),heavy=await doc.embedFont(lib.StandardFonts.HelveticaBold);
  doc.setTitle(title+' | Taylor Metal project report');doc.setAuthor('Taylor Metal Roof Planner');
  doc.setSubject('Project measurements and planning estimates');
@@ -5597,7 +6163,8 @@ async function buildProjectFile(input,mode,includePlans,progress){
   }
   line(40,616,572,616);
   tag('PROJECT GUIDE',40,631);
-  wrap('Planning estimate. Verify opening locations, roof dimensions, allowances and trim with the installer and fabricator before ordering.',40,702,530,10,{color:C.muted});
+  wrap('Planning estimate. Verify opening locations, roof dimensions, allowances and trim with the installer and fabricator before ordering.',40,704,530,9.6,{color:C.muted});
+  if(editable)txt('Open this PDF in Taylor Metal Roof Planner to edit the included model and panel settings.',40,732,9.5,{color:C.teal,bold:true,maxWidth:530});
  }
  function viewPage(){
   page('Model views','Exterior perspectives');
@@ -5845,7 +6412,7 @@ async function buildProjectFile(input,mode,includePlans,progress){
  const reportPages=doc.getPages();
  if(includePlans){
   progress('Adding the original blueprint sheets…');
-  const plans=await lib.PDFDocument.load(await getPlanBytes(),{updateMetadata:false});
+  const plans=await lib.PDFDocument.load(await input.readSheets(),{updateMetadata:false});
   const pages=await doc.copyPages(plans,plans.getPageIndices());
   section('Source drawings',()=>{for(const p of pages)doc.addPage(p);});
  }
@@ -5867,13 +6434,13 @@ async function buildProjectFile(input,mode,includePlans,progress){
  });
  progress('Saving '+n+' pages…');
  const bytes=await doc.save({objectsPerTick:110});
- return {bytes,n};
+ return {bytes,n,editable};
 }
 
-async function getPlanBytes(){return pdfBytes || (pdfBytes=await readShared('plans'));}
 let pdfRunning=false;
 async function downloadProjectPDF(input,mode,includePlans){
  if(pdfRunning)return;
+ const el=id=>document.getElementById(id);
  pdfRunning=true;
  const box=document.createElement('dialog');
  box.id='pdfProgress';
@@ -5891,7 +6458,7 @@ async function downloadProjectPDF(input,mode,includePlans){
  box.onclose=()=>{box.remove();if(objectURL)setTimeout(()=>URL.revokeObjectURL(objectURL),60000);};
  box.showModal();
  try{
-  const {bytes,n}=await buildProjectFile(input,mode,includePlans,update);
+  const {bytes,n,editable}=await buildProjectFile(input,mode,includePlans,update);
   const name=(input.state.quote.projectName||'Roof Planner').replace(/[\\/:*?"<>|\x00-\x1f]/g,' ').trim().slice(0,90)||'Roof Planner';
   const suffix={quote:'Quote',views:'Model Views',panels:'Panel Layout',material:'Material List',full:'Complete Project'}[mode]||'Report';
   const fileName=name+' - '+suffix+'.pdf';
@@ -5900,7 +6467,8 @@ async function downloadProjectPDF(input,mode,includePlans){
   again.href=objectURL;again.download=fileName;again.hidden=false;
   el('pdfState').textContent='PDF ready';
   const size=file.size<104858?Math.ceil(file.size/1024)+' KB':(file.size/1048576).toFixed(1)+' MB';
-  update(n+(n===1?' page':' pages')+'  /  '+size+'. Check your downloads for '+fileName+'.'+(includePlans?' The original blueprint sheets are included.':''));
+  const modelMessage=mode!=='full'?'':editable?' Reopen this PDF in Roof Planner to edit the model.':' The editable model could not be attached. Use Save project to keep an editable copy.';
+  update(n+(n===1?' page':' pages')+'  /  '+size+'. Check your downloads for '+fileName+'.'+(includePlans?' The original blueprint sheets are included.':'')+modelMessage);
   again.click();
   if(navigator.share&&navigator.canShare?.({files:[file]})){
    send.hidden=false;send.onclick=async()=>{
@@ -6123,6 +6691,19 @@ const title=validated.quote.projectName || 'Roof project';
 document.title=title+' | Taylor Metal Roof Planner';
 el('shareName').textContent=title;
 let pdfBytes;
+async function getPlanBytes(){return pdfBytes || (pdfBytes=await readShared('plans'));}
+function reportSheetsFor(snapshot){
+  return sharedProject.building?.parts?.some(part=>snapshot.building?.parts?.some(p=>p.id===part.id))?getPlanBytes:null;
+}
+function refreshShareContext(state){
+  const onOriginal=Boolean(reportSheetsFor(state));
+  const name=state.quote.projectName||'Roof project';
+  if(el('shareName').textContent!==name)el('shareName').textContent=name;
+  document.title=name+' | Taylor Metal Roof Planner';
+  el('shareSheets').hidden=el('shareCopy').hidden=!onOriginal;
+  el('quickPDF').title=onOriginal?'Save the model, cut lists and original blueprints':'Save the current model and cut lists';
+  el('pdfHelp').textContent='Full project PDFs include an editable model and cut lists.'+(onOriginal?' The original blueprints are included.':'');
+}
 setupSheets({
   getReader:sharedReader,
   getBytes:getPlanBytes,

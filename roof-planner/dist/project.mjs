@@ -4,7 +4,7 @@ import {wallPanelDefaults} from './wall-panels.mjs';
 import {getWalls,validateOpening} from './walls.mjs';
 import {trimDefaults,readTrimSettings} from './roof-trim.mjs';
 
-export const PROJECT_VERSION=10;
+export const PROJECT_VERSION=11;
 export const EDGE_TYPES=['Unlabeled','Ridge','Hip','Valley','Rake','Eave','Flashing'];
 export const REPORT_EDGE_TYPES=['Ridge','Hip','Valley','Rake','Eave'];
 const FACE_TYPES=['Main roof','Dormer','Porch','Garage'];
@@ -25,7 +25,7 @@ export function snapshotProject(state,ui={}){
 
 export function parseProject(input){
  const raw=typeof input==='string'?JSON.parse(input):structuredClone(input);
- if(!raw||![2,3,4,5,6,7,8,9,10].includes(raw.version)||!Array.isArray(raw.faces))throw Error('Unsupported or missing project-file version');
+ if(!raw||![2,3,4,5,6,7,8,9,10,11].includes(raw.version)||!Array.isArray(raw.faces))throw Error('Unsupported or missing project-file version');
  if(raw.faces.length>100)throw Error('Project has too many roof planes');
  const origin={lat:finite(raw.origin?.lat,-85,85,'project latitude'),lng:finite(raw.origin?.lng,-180,180,'project longitude')};
  const validatePoints=(points,label)=>{
@@ -37,7 +37,23 @@ export function parseProject(input){
  const used=new Set();
  const faces=raw.faces.map((face,index)=>{
   const points=validatePoints(face.points,`Roof plane ${index+1}`);
-  return {id:id(face.id,'plane',index,used),name:cleanText(face.name||`Plane ${index+1}`,60)||`Plane ${index+1}`,type:FACE_TYPES.includes(face.type)?face.type:'Main roof',pitch:finite(face.pitch,0,24,`plane ${index+1} pitch`),bearing:finite(face.bearing,0,359,`plane ${index+1} direction`),eave:finite(face.eave,0,200,`plane ${index+1} low-edge height`),points,edges:points.map((_,edgeIndex)=>EDGE_TYPES.includes(face.edges?.[edgeIndex])?face.edges[edgeIndex]:'Unlabeled')};
+  const extras = {};
+  if (raw.version >= 11) {
+   if (face.independent !== undefined && typeof face.independent !== 'boolean') throw Error('Invalid roof connection setting');
+   if (face.independent) extras.independent = true;
+   if (face.posts !== undefined) {
+    if (!Array.isArray(face.posts) || face.posts.length > 64) throw Error('Invalid porch support list');
+    extras.posts = face.posts.map(post => {
+     if (![post?.u, post?.v, post?.size].every(Number.isFinite)) throw Error('Invalid porch support dimensions');
+     return {
+      u:finite(post.u, 0, 1, 'post location across roof'),
+      v:finite(post.v, 0, 1, 'post location along roof'),
+      size:finite(post.size, 1, 36, 'post width in inches')
+     };
+    });
+   }
+  }
+  return {...extras,id:id(face.id,'plane',index,used),name:cleanText(face.name||`Plane ${index+1}`,60)||`Plane ${index+1}`,type:FACE_TYPES.includes(face.type)?face.type:'Main roof',pitch:finite(face.pitch,0,24,`plane ${index+1} pitch`),bearing:finite(face.bearing,0,359,`plane ${index+1} direction`),eave:finite(face.eave,0,200,`plane ${index+1} low-edge height`),points,edges:points.map((_,edgeIndex)=>EDGE_TYPES.includes(face.edges?.[edgeIndex])?face.edges[edgeIndex]:'Unlabeled')};
  });
  const rawOutlines=raw.version>=3&&Array.isArray(raw.outlines)?raw.outlines:[];
  if(rawOutlines.length>20)throw Error('Project has too many outlines');
@@ -99,7 +115,22 @@ export function parseProject(input){
  if(raw.wallOpenings!==undefined&&(!Array.isArray(raw.wallOpenings)||raw.wallOpenings.length>200))throw Error('Invalid wall openings');
  const wallOpenings=[],allWalls=getWalls({building,walls,origin,faces});
  for(const wall of allWalls.filter(w=>walls.some(x=>x.id===w.id)))if(wall.widthFeet<.99||wall.widthFeet>500.01)throw Error('Invalid standalone wall length');
- for(const o of raw.wallOpenings||[]){const wall=allWalls.find(w=>w.id===o.wallId);if(!wall)throw Error('Opening references a missing wall');const opening={id:cleanText(o.id,100)||'opening-'+wallOpenings.length,wallId:wall.id,kind:o.kind==='Window'?'Window':o.kind==='Garage door'?'Garage door':'Door',offset:finite(o.offset,0,10000,'opening offset'),width:finite(o.width,.01,500,'opening width'),height:finite(o.height,.01,200,'opening height'),sill:finite(o.sill,0,200,'opening sill')};validateOpening(wall,opening,wallOpenings);wallOpenings.push(opening)}
+ for(const o of raw.wallOpenings||[]){
+  const wall=allWalls.find(w=>w.id===o.wallId);
+  if(!wall) throw Error('Opening references a missing wall');
+  const opening={
+   id:cleanText(o.id,100)||'opening-'+wallOpenings.length,wallId:wall.id,
+   kind:o.kind==='Window'?'Window':o.kind==='Garage door'?'Garage door':'Door',
+   offset:finite(o.offset,0,10000,'opening offset'),width:finite(o.width,.01,500,'opening width'),
+   height:finite(o.height,.01,200,'opening height'),sill:finite(o.sill,0,200,'opening sill')
+  };
+  if(raw.version>=11 && o.endHeight!==undefined){
+   if(!Number.isFinite(o.endHeight)) throw Error('Invalid opening end height');
+   opening.endHeight=finite(o.endHeight,.01,200,'opening end height');
+  }
+  validateOpening(wall,opening,wallOpenings);
+  wallOpenings.push(opening);
+ }
  const trim=readTrimSettings(raw.trim||{});
  const wallProfile=getPanelProfile(sourceWall.profileId,'wall');
  if(wallProfile?.widths?.includes(wallPanels.width)){

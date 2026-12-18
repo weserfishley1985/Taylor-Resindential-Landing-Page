@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {wallPanelLayout} from './wall-panels.mjs';
-import {wallPoint,wallPanelSeams} from './walls.mjs';
+import {wallPoint,wallPanelSeams,wallCellCorners,openingCorners} from './walls.mjs';
+import {porchPostSides} from './porch-posts.mjs';
 import {getPanelProfile} from './panel-catalog.mjs';
 import {panelSection,roofPanelSurface,wallPanelSurface} from './panel-surfaces.mjs';
 import {roofTrimLayout} from './roof-trim.mjs';
@@ -63,6 +64,7 @@ export function createViewer(host){
  const seamKey=(a,b)=>[a,b].map(p=>`${p.x.toFixed(3)},${p.y.toFixed(3)}`).sort().join('|');
  function fascia(points,data,shared){for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];if(shared.has(seamKey(a,b)))continue;const topA=data.height(a),topB=data.height(b),depth=.14,geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute([a.x,topA,-a.y,b.x,topB,-b.y,b.x,topB-depth,-b.y,a.x,topA-depth,-a.y],3));geometry.setIndex([0,1,2,0,2,3]);geometry.computeVertexNormals();const side=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0x203f50,metalness:.3,roughness:.55,side:THREE.DoubleSide}));side.castShadow=true;group.add(side)}}
  function update(state,summary,showPanels,reset){clear();
+ const postTriangles=[];
  const profile=showPanels?getPanelProfile(state.settings.profileId,'roof'):null;
  const roofSection=panelSection(profile,state.settings.width,state.settings.panStyle);
 const faceData=new Map(),joints=junctionReport(state.faces,state.origin),vertexJoints=vertexJunctionReport(state.faces,state.origin),shared=new Set(joints.map(j=>seamKey(j.a,j.b)));for(const row of summary.rows){const data=planeData(row.face,state.origin);faceData.set(row.face.id,data);mesh(data.points,data,state.settings.color);if(!state.trim?.fascia)fascia(data.points,data,shared);const to3=(p,offset=0)=>new THREE.Vector3(p.x,data.height(p)+offset,-p.y);line([...data.points,data.points[0]].map(p=>to3(p,.015)),0xbcefff);const contour=row.uv.map(p=>new THREE.Vector2(p.x,p.y));
@@ -72,8 +74,16 @@ const faceData=new Map(),joints=junctionReport(state.faces,state.origin),vertexJ
   line([...panel.polygon,panel.polygon[0]].map(p=>to3(p,.035)),panel.oversize?0xffb960:0xc5e3e9);
  }
  // Vertical reference lines make the entered low-edge height visible.
- for(const p of data.points)line([new THREE.Vector3(p.x,0,-p.y),to3(p)],0x274a60);
+ const sides=porchPostSides(row.face,data);
+ for(const side of sides){
+  for(const index of [0,1,2,0,2,3]){
+   const p=side[index];
+   postTriangles.push(p.x,p.z,-p.y);
+  }
  }
+ if(!sides.length)for(const p of data.points)line([new THREE.Vector3(p.x,0,-p.y),to3(p)],0x274a60);
+ }
+ formedSurface(postTriangles,0x9cb2bf,{porchPost:true});
  const trims=roofTrimLayout(state),trimTriangles=[];
  for(const member of trims.segments)for(const {points} of member.surfaces){
   for(let i=1;i<points.length-1;i++)for(const p of [points[0],points[i],points[i+1]])trimTriangles.push(p.x,p.z,-p.y);
@@ -93,19 +103,51 @@ const faceData=new Map(),joints=junctionReport(state.faces,state.origin),vertexJ
  for(const row of wallLayout.rows){
  const outward=exterior.get(row.id)||1;
  const formed=wallSection.length && formedSurface(wallPanelSurface(row,wallSection,outward),wallLayout.settings.color,{wall:row,outward,coverage:wallLayout.settings.width});
- for(const cell of row.cells){const corners=[[cell.left,cell.bottom],[cell.right,cell.bottom],[cell.right,cell.topRight],[cell.left,cell.topLeft]].map(([x,z])=>wallPoint(row,x,z)),geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(corners.flatMap(p=>[p.x,p.y,p.z]),3));geometry.setIndex([0,1,2,0,2,3]);geometry.computeVertexNormals();const wall=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:wallLayout.settings.show?wallLayout.settings.color:0x8ba4ad,roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));wall.userData={wall:row,outward,coverage:wallLayout.settings.width};wall.castShadow=true;wall.receiveShadow=true;group.add(wall)}
- if(wallLayout.settings.show&&!formed){
+ for(const cell of row.cells){const corners=wallCellCorners(cell).map(([x,z])=>wallPoint(row,x,z)),geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(corners.flatMap(p=>[p.x,p.y,p.z]),3));geometry.setIndex([0,1,2,0,2,3]);geometry.computeVertexNormals();const wall=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:wallLayout.settings.show?wallLayout.settings.color:0x8ba4ad,roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));wall.userData={wall:row,outward,coverage:wallLayout.settings.width};wall.castShadow=true;wall.receiveShadow=true;group.add(wall)}
+ // At an overview scale the formed batten's short return can fall between pixels.
+ // Trace its shadow at the coverage boundary, clipped to the installed cells.
+ if(formed&&wallProfile?.id==='board-batten'){
+  const vertices=[],lift=.003*outward/(row.widthFeet*FT);
+  const dx=(row.b.y-row.a.y)*lift,dz=(row.b.x-row.a.x)*lift;
+  for(const seam of wallPanelSeams(row))for(const z of [seam.bottom,seam.top]){
+   const p=wallPoint(row,seam.station,z);
+   vertices.push(p.x+dx,p.y,p.z+dz);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  group.add(new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0x213b49,transparent:true,opacity:.46,depthWrite:false})));
+ }else if(wallLayout.settings.show&&!formed){
   for(const seam of wallPanelSeams(row)){
    const points=[seam.bottom,seam.top].map(z=>{const p=wallPoint(row,seam.station,z);return new THREE.Vector3(p.x,p.y,p.z)});
    line(points,0xd2e8ee);
   }
  }
- for(const o of row.openings){const pts=[[o.offset,o.sill],[o.offset+o.width,o.sill],[o.offset+o.width,o.sill+o.height],[o.offset,o.sill+o.height],[o.offset,o.sill]].map(([x,z])=>{const p=wallPoint(row,x,z);return new THREE.Vector3(p.x,p.y,p.z)});line(pts,o.kind==='Window'?0x78d6ed:0xedc383,2)}}
+ for(const opening of row.openings){
+  const corners=openingCorners(opening);
+  const points=[...corners,corners[0]].map(([x,z])=>{
+   const p=wallPoint(row,x,z);
+   return new THREE.Vector3(p.x,p.y,p.z);
+  });
+  line(points,opening.kind==='Window'?0x78d6ed:0xedc383,2);
+ }
+ }
  // Validate each shared seam against both pitched plane equations. Conflicts
  // stay visible instead of being hidden by moving user-authored geometry.
  for(const joint of joints){if(joint.status==='aligned'&&cappedSeams.has(seamKey(joint.a,joint.b)))continue;const left=faceData.get(joint.left.face.id),right=faceData.get(joint.right.face.id),color=joint.status==='aligned'?0x58e3a5:joint.status==='offset'?0xffc44d:0xff5573,toAverage=p=>new THREE.Vector3(p.x,(left.height(p)+right.height(p))/2+.06,-p.y);line([toAverage(joint.a),toAverage(joint.b)],color,3);if(joint.status!=='aligned')for(const p of [joint.a,joint.b])line([new THREE.Vector3(p.x,left.height(p),-p.y),new THREE.Vector3(p.x,right.height(p),-p.y)],0xff5573,3)}
  for(const joint of vertexJoints)if(joint.status!=='aligned'){const heights=joint.faces.map(face=>planeEquation(face,state.origin).height(joint.point)),average=heights.reduce((sum,height)=>sum+height,0)/heights.length,center=new THREE.Vector3(joint.point.x,average+.08,-joint.point.y);marker(center,0xff5573,.18);for(const height of heights)line([new THREE.Vector3(joint.point.x,height,-joint.point.y),center],0xff5573,3)}
- const bounds=new THREE.Box3().setFromObject(group);const size=new THREE.Vector3();if(!bounds.isEmpty()){bounds.getSize(size);const center=bounds.getCenter(new THREE.Vector3());home={target:center,radius:fittedRadius(bounds,center,.6,.9),theta:.6,phi:.9};if(reset){target.copy(center);radius=fittedRadius(bounds,center,theta,phi);}}else{target.set(0,0,0);radius=30}
+ const bounds=new THREE.Box3().setFromObject(group);
+ const size=new THREE.Vector3();
+ if(!bounds.isEmpty()){
+  bounds.getSize(size);
+  const center=bounds.getCenter(new THREE.Vector3());
+  const stepped=state.faces.some(f=>f.independent);
+  const angle=stepped?-.48:.6, tilt=stepped?1.23:.9;
+  home={target:center,radius:fittedRadius(bounds,center,angle,tilt),theta:angle,phi:tilt};
+  if(reset){
+   if(stepped){theta=angle;phi=tilt;}
+   target.copy(center);radius=fittedRadius(bounds,center,theta,phi);
+  }
+ }else{target.set(0,0,0);radius=30}
  const gridSize=Math.max(30,Math.ceil(Math.max(size.x,size.z)*1.6/10)*10),ground=new THREE.Mesh(new THREE.PlaneGeometry(gridSize,gridSize),new THREE.ShadowMaterial({color:0x020b12,opacity:.32}));ground.rotation.x=-Math.PI/2;ground.position.set(home?.target.x||0,-.025,home?.target.z||0);ground.receiveShadow=true;group.add(ground);const grid=new THREE.GridHelper(gridSize,Math.min(100,gridSize),0x35617a,0x18384f);grid.position.set(home?.target.x||0,0,home?.target.z||0);group.add(grid);draw();
  }
  function fittedRadius(bounds,center,angle,tilt){

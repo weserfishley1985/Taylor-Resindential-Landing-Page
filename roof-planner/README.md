@@ -4,7 +4,17 @@ An interactive web application for tracing roof planes over aerial imagery, labe
 
 ## Open a plan or a saved project
 
-Choose **Open project or plans** or drop one file onto the map. PDF, PNG, JPEG and WebP drawings open for review in the same planner. A saved project JSON restores the editable workspace. PDF reading requires internet access to load the PDF reader. Confirm dimensions and roof form, check openings against the elevations, then choose **Add building to project**. Open **Panels & 3D** to lay out panels on the reviewed geometry.
+Choose **Open project or plans**, or drop a file on the workspace. Files are read locally. Save any work you want to keep before replacing a project.
+
+- **Reviewed drawings.** Choose **Open saved 3D model**, then **Open project** if prompted. A renamed original works offline. The online planner can also recognize a losslessly re-saved copy when all drawing streams, text positions and markups still match. Verify revisions against the drawings.
+- **Drawing review.** Use the review form to change measurements or append a building. Check roof heights, overhangs, supports and selected openings. Select the confirmation box and choose **Add building to project**. For a tapered opening the two heights follow the wall direction. Review angled casing separately.
+- **Unfamiliar drawings.** Explicit labels and some coordinated CAD sheets can supply a starting footprint and pitch. The planner checks dimension chains, scale and floor area and compares elevation heights against pitch. Check the results. Scans, mixed slopes, openings and lower roof locations may need manual input. PNG, JPEG and WebP images open for review.
+- **Project PDFs.** The online **Download PDF** command with **Full project report** includes an editable model attachment. Open that PDF through the same file picker. Some older reports can be matched by the complete printed schedules. For other reports without a model, use the original blueprints or project JSON. Printing a PDF again or flattening it may discard the attachment.
+- **Backups.** Choose **Save project** to keep the complete workspace, original map placement, quote and drawing references. A PDF model contains geometry, labels, openings and panel settings at a neutral origin. The visible report can still contain pricing, customer information and source sheets. Share accordingly.
+
+## Rebuild the hosted pages
+
+Run `node build-standalone.mjs` with Node 22 or newer. It writes both `index.html` and `share/index.html` from the same application modules. Keep the existing PDF reader, worker, writer, license files and encrypted project files under `share/`. Neither build step needs the original drawings or share key. Run all `test-*.mjs` files and serve the directory over HTTP for upload tests. The downloaded single HTML file still uses the remote PDF reader for preview. Direct report downloads and lossless-copy matching use the hosted assets.
 
 ## Use the app
 
@@ -23,7 +33,7 @@ Connected roof planes share their snapped vertices. Drag a corner, the diamond e
 
 Project-file version 5 restores the complete editable session: outlines, planes, generated-building footprint and wall height, stable object IDs, roof-line labels, pitch, panel/material settings, customer and quote information, map position, workflow step, selected geometry, panel visibility, and 3D camera. Version 2 through version 4 files remain readable and are upgraded when saved again.
 
-The live takeoff displays combined ridge, hip, valley, rake, and eave lengths. The customer-report workflow uses those same live calculations for pricing and produces print-ready quote, material, panel-layout, and full-project report options. Reports may include five 3D perspectives with the calculated panel layout; use the browser print window to save the result as PDF.
+The live takeoff displays combined ridge, hip, valley, rake, and eave lengths. The customer-report workflow uses those same live calculations for pricing and produces print-ready quote, material, panel-layout, and full-project report options. Reports may include five 3D perspectives with the calculated panel layout; choose Download PDF on the hosted app or Print report for a paper copy.
 
 The primary 3D viewer uses WebGL. If a browser blocks WebGL, the planner automatically switches to an SVG compatibility 3D preview so the roof surfaces, walls, pitch-derived heights, and optional panel layout remain reviewable. Drag horizontally to rotate the compatibility view and scroll or pinch to zoom. It is a simplified inspection renderer and does not provide photorealistic shading or captured 3D report perspectives.
 
@@ -87,7 +97,7 @@ In **Panels & 3D**, open **Wall panel settings & quantities**, set the effective
 
 **Match lengths within 1 inch** groups blanks on each individual wall or roof plane. The longest required blank in a group is at most one inch longer than the shortest, before rounding. Each group orders the longest blank rounded up to a whole inch. A blank within the stock limit stays within that limit. Strip locations, installed profiles and opening dimensions remain the field-cut reference. The order includes full-height blanks around openings and effective coverage width for partial edge strips.
 
-Saving uses project format 10. Projects from versions 2–7 open with length matching off to preserve their estimates. New projects start with length matching on.
+Saving uses project format 11. Projects from versions 2–7 open with length matching off to preserve their estimates. New projects start with length matching on.
 
 ## Taylor Metal panel profiles and finishes
 

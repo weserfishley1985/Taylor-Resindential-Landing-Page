@@ -65,6 +65,13 @@ function panelDrawing(panel,settings) {
   return '<svg class="ws-figure" role="img" aria-label="'+xml(sheetNumber(panel.stripNumber)+' exterior face, fitted top profile and '+panel.cutouts.length+' opening cuts')+'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 360"><rect width="540" height="360" fill="white"/>'+shapes+'</svg>';
 }
 
+function cutHeadText(cut) {
+  if(Math.abs(cut.headLeftInches-cut.headRightInches)>1e-6){
+    return 'Head at left '+inches(cut.headLeftInches)+' · at right '+inches(cut.headRightInches);
+  }
+  return 'Maximum head '+inches(cut.yInches+cut.heightInches);
+}
+
 function panelDetails(row,panel,settings) {
   const top=panel.profilePoints;
   const data=[
@@ -85,7 +92,7 @@ function panelDetails(row,panel,settings) {
   const cuts=panel.cutouts.map((cut,index)=>{
     const right=Math.max(0,panel.installedWidthInches-cut.xInches-cut.widthInches);
     const edges=cut.edges.length?' · touches '+cut.edges.join(', '):'';
-    return '<section class="ws-cut"><strong>'+xml((index+1)+'. '+cut.kind+' · '+cut.cutType+edges)+'</strong><p>From left '+inches(cut.xInches)+' · from right '+inches(right)+' · sill '+inches(cut.yInches)+' · head '+inches(cut.yInches+cut.heightInches)+'</p><p>Cut bounds '+inches(cut.widthInches)+' × '+inches(cut.heightInches)+'</p><p class="ws-note">Cut vertices (X, Y) in inches '+xml(profileText(cut.points))+'</p><p class="ws-ref">Opening ID '+xml(cut.openingId)+'</p></section>';
+    return '<section class="ws-cut"><strong>'+xml((index+1)+'. '+cut.kind+' · '+cut.cutType+edges)+'</strong><p>From left '+inches(cut.xInches)+' · from right '+inches(right)+' · sill '+inches(cut.yInches)+' · '+cutHeadText(cut)+'</p><p>Cut bounds '+inches(cut.widthInches)+' × '+inches(cut.heightInches)+'</p><p class="ws-note">Cut vertices (X, Y) in inches '+xml(profileText(cut.points))+'</p><p class="ws-ref">Opening ID '+xml(cut.openingId)+'</p></section>';
   }).join('');
   return '<article><h3>'+xml(row.name)+' · '+sheetNumber(panel.stripNumber)+'</h3><p class="ws-ref">Panel ID '+xml(panel.id)+'</p>'+
     warnings.map(w=>'<p><strong>'+xml(w)+'</strong></p>').join('')+stats+panelDrawing(panel,settings)+
@@ -118,7 +125,7 @@ export function wallCutsCsv(state,layout,row,panels=row.panels) {
     p.profilePoints.forEach((v,i)=>record('Top vertex',{...id,'Polygon vertex':i+1,'X from left (in)':v.x,'Y from bottom (in)':v.y}));
     for(const cut of p.cutouts){
       const opening={...id,'Opening ID':cut.openingId,'Opening kind':cut.kind,'Cut type':cut.cutType,'Touched edges':cut.edges.join(' + ')};
-      record('Opening bounds',{...opening,'X from left (in)':cut.xInches,'Y from bottom (in)':cut.yInches,'Bounds width (in)':cut.widthInches,'Bounds height (in)':cut.heightInches,'Right clearance (in)':Math.max(0,p.installedWidthInches-cut.xInches-cut.widthInches),'Head from bottom (in)':cut.yInches+cut.heightInches});
+      record('Opening bounds',{...opening,'X from left (in)':cut.xInches,'Y from bottom (in)':cut.yInches,'Bounds width (in)':cut.widthInches,'Bounds height (in)':cut.heightInches,'Right clearance (in)':Math.max(0,p.installedWidthInches-cut.xInches-cut.widthInches),'Head from bottom (in)':cut.yInches+cut.heightInches,'Notes':cutHeadText(cut)});
       cut.points.forEach((v,i)=>record('Opening vertex',{...opening,'Polygon vertex':i+1,'X from left (in)':v.x,'Y from bottom (in)':v.y}));
     }
   }
