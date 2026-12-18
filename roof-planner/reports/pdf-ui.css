@@ -8,7 +8,4 @@
 #pdfProgress a,#pdfProgress button{font-size:15px;padding:11px 13px;min-height:44px;box-sizing:border-box}
 #pdfProgress a,#pdfShareFile{color:#092437;border-radius:8px;background:#5ad7fc;font-weight:650;cursor:pointer;text-decoration:none}
 #pdfProgress :focus-visible{outline:2px solid #69ddff;outline-offset:3px}
-@media(max-width:1320px){#shareBar #shareNote{display:none}}
-@media(max-width:1050px){#shareBar{flex-wrap:wrap}#shareBar .shareProject{flex-basis:100%}#shareBar button{flex:1}}
-@media(max-width:620px){#shareBar button{flex:1 1 44%}}
-@media(max-height:490px) and (orientation:landscape){#shareBar .shareProject{flex-basis:130px}#shareBar button{flex:0 1 auto;padding:7px;font-size:13px}}
+

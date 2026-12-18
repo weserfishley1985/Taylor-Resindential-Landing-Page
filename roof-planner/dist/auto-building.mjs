@@ -1,5 +1,6 @@
 // This path accepts only displayed sheets. No model attachments, project
 // identifiers, saved geometry, file hashes or network services are consulted.
+import {isPlannerReport} from './report.mjs';
 import {readWallFinishes} from './auto-finishes.mjs';
 import {recognizePlan} from './plan-recognition.mjs';
 import {readEnvelope} from './auto-envelope.mjs';
@@ -50,7 +51,7 @@ export async function analyzeBlueprint(doc,filename,{signal,onProgress}={}){
   function step(msg){signal?.throwIfAborted();onProgress?.(msg);}
   step('Reading dimensions and elevation labels…');
   const first=doc.pages[0]?.lines||[];
-  if(first[0]?.text==='TAYLOR METAL PRODUCTS'&&first[1]?.text==='PROJECT REPORT')
+  if(isPlannerReport(first))
     throw Error('Select the original blueprint set. Use Open project or plans for a planner report.');
   // Multiple ratios can belong to different closed, arrow-marked roof faces.
   // Require supporting wall registration and elevation evidence before using them.

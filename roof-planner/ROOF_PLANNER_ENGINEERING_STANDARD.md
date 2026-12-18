@@ -2,7 +2,7 @@
 
 Version: 1.0  
 Adopted: September 22, 2026  
-Applies to: Taylor Metal Roof Planner
+Applies to Get Your Sheet Together
 
 ## 1. Purpose and authority
 

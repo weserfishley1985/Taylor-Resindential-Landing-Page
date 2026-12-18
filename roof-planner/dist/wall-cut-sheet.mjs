@@ -1,3 +1,4 @@
+import {REPORT_APP,REPORT_TAGLINE} from './report.mjs';
 import {wallCellCorners,wallPanelSeams} from './walls.mjs';
 const xml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const measure = value => Number.isFinite(value) ? String(Number(value.toFixed(3))) : '—';
@@ -150,7 +151,7 @@ function csvCell(value) {
 
 export function wallCutsCsv(state,layout,row,panels=row.panels) {
   const headings=['Record','Project','Wall','Panel ID','Strip','Quantity','Order blank (in)','Width coverage (in)','Installed width (in)','Wall start (ft)','Wall end (ft)','Required incl allowance (in)','End allowance (in)','Over maximum','Opening ID','Opening kind','Cut type','Touched edges','Polygon vertex','X from left (in)','Y from bottom (in)','Bounds width (in)','Bounds height (in)','Right clearance (in)','Head from bottom (in)','Notes'];
-  const project=state.quote?.projectName||state.address||'Roof Planner';
+  const project=state.quote?.projectName||state.address||REPORT_APP;
   const lines=[headings];
   const record=(name,fields={})=>{
     const values={'Record':name,'Project':project,'Wall':row.name,...fields};
@@ -173,16 +174,16 @@ export function wallCutsCsv(state,layout,row,panels=row.panels) {
 }
 
 export function printCutSheets(state,layout,row,panels) {
-  const title=(state.quote?.projectName||'Taylor Metal roof project')+' · '+row.name+' wall cut sheets';
+  const title=(state.quote?.projectName||'Exterior project')+' · '+row.name+' wall cut sheets';
   const notes=sourceNotes(state,row);
   const drawingNotes=notes.length?'<details open><summary>Drawing references for review</summary><ul>'+notes.map(note=>'<li>'+xml(note)+'</li>').join('')+'</ul></details>':'';
   const context=[state.customer?.name,state.address].filter(Boolean).map(xml).join(' · ');
   const groups=blankGroups(panels).map(([len,count])=>'<tr><td>'+inches(len)+'</td><td>'+count+'</td></tr>').join('');
   const info=xml(row.name)+' · '+panels.length+' panels'+(panels.length?' · '+inches(layout.settings.width)+' effective coverage · '+inches(layout.settings.allowance)+' total end allowance.':'');
   const table=groups?'<table><thead><tr><th>Order length in this packet</th><th>Qty</th></tr></thead><tbody>'+groups+'</tbody></table>':'';
-  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+xml(title)+'</title><style>'+css+
-    'body{color:#172e3b;margin:0 auto;max-width:740px;padding:20px}.wall-sheet .ws-figure{max-height:290px}main>section{break-before:page;page-break-before:always}p,li{orphans:3;widows:3}.ws-cut,.ws-data>div,svg{break-inside:avoid}.ws-cut{break-inside:auto}@page{margin:0.5in}@media print{body{padding:0;font-size:10pt}.wall-sheet{font-size:10pt}.wall-sheet .ws-figure{max-height:2.55in;print-color-adjust:exact}.ws-cut{font-size:9pt}.wall-sheet h3,.wall-sheet h4{break-after:avoid}}</style></head><body class="wall-sheet"><header><p>Taylor Metal Roof Planner</p><h1>Wall panel cut sheets</h1><h2>'+xml(title)+'</h2><p>'+context+'</p><p>'+info+'</p><p>'+xml(wallBasis(row,state,layout.settings))+'</p>'+finishDiagram(row)+drawingNotes+table+'</header><main>'+
-    panels.map(p=>'<section><p>'+xml(state.quote?.projectName||'Taylor Metal Roof Planner')+' · wall panel cut sheet</p>'+panelDetails(row,p,layout.settings)+'<p class="ws-note">'+xml(basis)+'</p></section>').join('')+'</main></body></html>';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+xml(title)+' | '+REPORT_APP+'</title><style>'+css+
+    'body{color:#172e3b;margin:0 auto;max-width:740px;padding:20px}.wall-sheet .ws-figure{max-height:290px}main>section{break-before:page;page-break-before:always}p,li{orphans:3;widows:3}.ws-cut,.ws-data>div,svg{break-inside:avoid}.ws-cut{break-inside:auto}@page{margin:0.5in}@media print{body{padding:0;font-size:10pt}.wall-sheet{font-size:10pt}.wall-sheet .ws-figure{max-height:2.55in;print-color-adjust:exact}.ws-cut{font-size:9pt}.wall-sheet h3,.wall-sheet h4{break-after:avoid}}</style></head><body class="wall-sheet"><header><p><strong>'+REPORT_APP+'</strong><br>'+REPORT_TAGLINE+'</p><h1>Wall panel cut sheets</h1><h2>'+xml(title)+'</h2><p>'+context+'</p><p>'+info+'</p><p>'+xml(wallBasis(row,state,layout.settings))+'</p>'+finishDiagram(row)+drawingNotes+table+'</header><main>'+
+    panels.map(p=>'<section><p>'+xml(state.quote?.projectName||REPORT_APP)+' · wall panel cut sheet</p>'+panelDetails(row,p,layout.settings)+'<p class="ws-note">'+xml(basis)+'</p></section>').join('')+'</main></body></html>';
 }
 function downloadCutFile(text,type,name) {
   const url=URL.createObjectURL(new Blob([text],{type}));
@@ -237,7 +238,7 @@ export function showWallCutSheets({state,layout,showDialog,wallId,offsetFeet}) {
   const safeName=value=>String(value).normalize('NFKC').replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,70).replace(/^-+|-+$/g,'')||'wall';
   const packet=()=>row.panels.slice(Number(batch.value)*batchSize,(Number(batch.value)+1)*batchSize);
   function currentName(panels){
-    return safeName(state.quote?.projectName||'Roof-Planner')+'-'+safeName(row.name)+'-strips-'+panels[0].stripNumber+'-'+panels.at(-1).stripNumber;
+    return safeName(state.quote?.projectName||'Get-Your-Sheet-Together')+'-'+safeName(row.name)+'-strips-'+panels[0].stripNumber+'-'+panels.at(-1).stripNumber;
   }
   function downloadCsv(panels){
     if(!panels.length)return;

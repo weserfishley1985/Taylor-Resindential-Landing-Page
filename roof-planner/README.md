@@ -1,6 +1,8 @@
-# Taylor Metal Roof Planner
+# Get Your Sheet Together
 
-An interactive web application for tracing roof planes over aerial imagery, labeling roof edges, applying per-plane pitch, reviewing estimated roof area, laying out metal panels, and inspecting a 3D visualization.
+Plan your entire metal exterior in one place
+
+Build a 3D exterior from blueprints or trace the roof over aerial imagery. Choose roof and wall panels, review openings and masonry, then download cut lists and project reports.
 
 ## Build directly from blueprints
 
@@ -121,8 +123,8 @@ In **Panels & 3D**, open **Wall panel settings & quantities**, set the effective
 
 Saving uses project format 13. Versions 2–12 open with the original siding assumptions. Rebuild from original plans to run the latest recognition, or set the finishes manually on an older project. Projects from versions 2–7 open with length matching off to preserve their estimates. New projects start with length matching on.
 
-## Taylor Metal panel profiles and finishes
+## Panel profiles and finishes
 
-In **Panels & 3D**, open **Taylor Metal profiles & finishes** in Roof panels or Wall panels. Select the profile, coverage and finish, then choose **Apply & view in 3D**. **Inspect surface** centers the camera on the roof or wall you click. **Full model** restores the overall view. Project files retain both profile choices and preview colors. A catalog profile updates the effective coverage and applies the published standard length when one is confirmed. The existing length field remains editable for confirmed factory orders.
+In **Panels & 3D**, open **Panel profiles & finishes** in Roof panels or Wall panels. Select the profile, coverage and finish, then choose **Apply & view in 3D**. **Inspect surface** centers the camera on the roof or wall you click. **Full model** restores the overall view. Project files retain both profile choices and preview colors. A catalog profile updates the effective coverage and applies the published standard length when one is confirmed. The existing length field remains editable for confirmed factory orders.
 
-The library uses Taylor Metal's [product catalog](https://taylormetal.com/products/), [Contour Collection](https://taylormetal.com/wp-content/uploads/2025/06/ContourBrochure-06.23.25.pdf), and [color charts](https://taylormetal.com/colors-and-finishes/). The 3D mesh approximates the exposed shape at profile scale. Drawings linked from each entry cover lapping and exact bend details. Entries awaiting a verified section are available as references. Stretch-out requires a product-specific fabrication value. Display colors approximate the ArmorTech and standard Kynar charts. Product, gauge and branch determine actual availability.
+The library uses the manufacturer's [product catalog](https://taylormetal.com/products/), [Contour Collection](https://taylormetal.com/wp-content/uploads/2025/06/ContourBrochure-06.23.25.pdf), and [color charts](https://taylormetal.com/colors-and-finishes/). The 3D mesh approximates the exposed shape at profile scale. Drawings linked from each entry cover lapping and exact bend details. Entries awaiting a verified section are available as references. Stretch-out requires a product-specific fabrication value. Display colors approximate the ArmorTech and standard Kynar charts. Product, gauge and branch determine actual availability.

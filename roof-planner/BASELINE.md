@@ -1,4 +1,4 @@
-# Taylor Metal Roof Planner — Baseline 1.0
+# Roof planning application — Baseline 1.0
 
 Checkpoint date: September 22, 2026
 
@@ -6,14 +6,14 @@ This is the agreed starting point for future development, not a claim of product
 
 Subsequent development is governed by `ROOF_PLANNER_ENGINEERING_STANDARD.md` (RPES). The historical Baseline 1.0 tag remains unchanged.
 
-- Live app: https://taylor-metal-roof-planner.taylor-metal-1153.chatgpt.site/
+- [Current app](https://weserfishley1985.github.io/Taylor-Resindential-Landing-Page/roof-planner/)
 - Preserved application source: `62a9a3b6412c18aa73e6f97fc2129e7995288ee4`
 - Local checkpoint tag: `baseline-v1.0-2026-09-22`
 - Project-file format: version 2. This is separate from the Baseline 1.0 milestone name.
 
 ## 1. Product and workflow standards
 
-Keep this an interactive web application, with the existing Taylor Metal navy/cyan visual direction and a roof-centered workspace. Preserve the five-step journey: find and trace; label edges; set pitch; review measurements; lay out panels and review 3D.
+Keep this an interactive web application, with the original navy/cyan visual direction and a roof-centered workspace. Preserve the five-step journey: find and trace; label edges; set pitch; review measurements; lay out panels and review 3D.
 
 Preserve existing capabilities unless the user requests a change. New work should extend this checkpoint, not replace it with a nonfunctional mockup. Do not add paid services, change site access, or replace the interface direction without the user's approval.
 

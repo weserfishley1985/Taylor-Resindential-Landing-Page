@@ -17,7 +17,7 @@ async function loadWriter(){
 async function buildProjectFile(input,mode,includePlans,progress){
  const {state,edges}=input;
  const {summarize,FT}=use('geometry');
- const {quoteTotals,REPORT_TYPES}=use('report');
+ const {quoteTotals,REPORT_TYPES,REPORT_APP,REPORT_TAGLINE}=use('report');
  const {panelSchedule}=use('panel-cut-list');
  const opt=REPORT_TYPES[mode]||REPORT_TYPES.full;
  const summary=summarize(state.faces,state.origin,state.settings);
@@ -36,14 +36,14 @@ async function buildProjectFile(input,mode,includePlans,progress){
   try{
    const model=use('portable-model').portableModel(state);
    const data=new TextEncoder().encode(JSON.stringify(model));
-   await doc.attach(data,'roof-planner-model.json',{mimeType:'application/json',description:'Editable Roof Planner geometry and panel settings'});
+   await doc.attach(data,'roof-planner-model.json',{mimeType:'application/json',description:'Editable model for '+REPORT_APP});
    editable=true;
   }catch{ /* Still deliver the printable report and flag the missing attachment. */ }
  }
  const reg=await doc.embedFont(lib.StandardFonts.Helvetica),heavy=await doc.embedFont(lib.StandardFonts.HelveticaBold);
- doc.setTitle(title+' | Taylor Metal project report');doc.setAuthor('Taylor Metal Roof Planner');
- doc.setSubject('Project measurements and planning estimates');
- doc.setProducer('Taylor Metal Roof Planner');doc.setCreator('Taylor Metal Roof Planner');
+ doc.setTitle(title+' | '+REPORT_APP);doc.setAuthor(REPORT_APP);
+ doc.setSubject(REPORT_TAGLINE);
+ doc.setProducer(REPORT_APP);doc.setCreator(REPORT_APP);
  const date=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
  const C={ink:'#102d40',navy:'#092337',teal:'#006d77',muted:'#466276',faint:'#edf5f7',rule:'#ccdde2',white:'#ffffff',alert:'#a04513',cyan:'#51d5ee'};
  const rgb=hex=>{
@@ -101,8 +101,9 @@ async function buildProjectFile(input,mode,includePlans,progress){
  function page(category,name){
   sheet=doc.addPage([612,792]);labels.push(category);
   rect(0,0,612,5,C.teal);
-  txt('TAYLOR METAL PRODUCTS',40,26,9,{color:C.teal,bold:true});
-  txt(String(category).toUpperCase(),572,26,9,{bold:true,color:C.muted,align:'right',maxWidth:300});
+  txt(REPORT_APP,40,12,13,{color:C.teal,bold:true});
+  txt(String(category).toUpperCase(),572,15.28,9,{bold:true,color:C.muted,align:'right',maxWidth:300});
+  txt(REPORT_TAGLINE,40,29,8.6,{color:C.muted});
   line(40,44,572,44);
   txt(name,40,58,25,{bold:true,maxWidth:530});
   return sheet;
@@ -164,7 +165,7 @@ async function buildProjectFile(input,mode,includePlans,progress){
   tag('PROJECT GUIDE',40,631);
   const stepped=state.building?.parts?.some(p=>p.stepped);
   wrap(layout.masonryArea?'Exterior estimate. '+num(layout.masonryArea,1)+' sq ft of masonry excluded from siding. Check wall transitions, roof returns, porch heights, openings and infill before ordering.':stepped?'Exterior estimate. Verify returns, porch heights, openings and infill. No masonry is deducted. Confirm wall finishes and product specifications before ordering.':'Planning estimate. Verify opening locations, roof dimensions, allowances and trim with the installer and fabricator before ordering.',40,704,530,9.6,{color:C.muted});
-  if(editable)txt('Open this PDF in Taylor Metal Roof Planner to edit the included model and panel settings.',40,732,9.5,{color:C.teal,bold:true,maxWidth:530});
+  if(editable)txt('Open this PDF in '+REPORT_APP+' to edit the included model and panel settings.',40,732,9.5,{color:C.teal,bold:true,maxWidth:530});
  }
  function viewPage(){
   page('Model views','Exterior perspectives');
@@ -434,8 +435,8 @@ async function buildProjectFile(input,mode,includePlans,progress){
  reportPages.forEach((p,i)=>{
   sheet=p;
   line(40,749,572,749,C.rule);
-  txt(title,40,761,8.6,{bold:true,maxWidth:226});
-  txt('Taylor Metal Roof Planner',306,761,8.6,{align:'center',color:C.muted});
+  txt(title,40,761,8.6,{bold:true,maxWidth:196});
+  txt(REPORT_APP,306,761,8.6,{align:'center',color:C.muted});
   txt('Page '+(i+1)+' of '+n,572,761,8.6,{align:'right',color:C.muted});
  });
  progress('Saving '+n+' pages…');

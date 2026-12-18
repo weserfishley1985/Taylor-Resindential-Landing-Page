@@ -15,6 +15,8 @@ const p={id:'wall-X:panel-3',stripNumber:3,startFeet:6,endFeet:8,installedWidthI
 const second={...p,id:'wall-X:panel-4',stripNumber:4,length:138/12,cutouts:[],profilePoints:[{x:0,y:126},{x:24,y:133}],cutReview:true};
 const row={name:'East <b>wall</b>',cutReview:true,panels:[p,second]};
 const html=printCutSheets(state,layout,row,row.panels);
+assert.ok(html.includes('Get Your Sheet Together'));
+assert.ok(html.includes('Plan your entire metal exterior in one place'));
 assert.ok(html.includes('East &lt;b&gt;wall&lt;/b&gt;'));
 assert.ok(!html.includes('<img src=x>'));
 assert.ok(html.includes('Owner &lt;img src=x&gt;'));

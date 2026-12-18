@@ -1,4 +1,4 @@
-import {drawingEvidence} from './drawing-content.mjs';
+import {drawingEvidence,evidenceV1} from './drawing-content.mjs';
 // A reviewed drawing can be restored offline by selecting the original PDF.
 // The browser derives the unlock key from the complete file, including its annotations.
 const reviewedFiles = [
@@ -17,7 +17,7 @@ export async function lookupReviewedPlan(file) {
   const records = reviewedFiles.filter(record => record.size === file.size);
   const subtle = globalThis.crypto?.subtle;
   if (!records.length || !subtle) return null;
-  const prefix = new TextEncoder().encode('Taylor Metal reviewed drawing v1\0');
+  const prefix = evidenceV1('reviewed drawing');
   const bytes = new Uint8Array(await file.arrayBuffer());
   const input = new Uint8Array(prefix.length + bytes.length);
   input.set(prefix);
@@ -52,7 +52,7 @@ async function unlockDigest(records,digest){
 // Bind reviewed copies to all sheets' printed content. Only the generated
 // date on the cover is ignored. This never matches a drawing by name.
 export function reportEvidence(pages) {
-  return new TextEncoder().encode('Taylor Metal printed schedule v1\0'+JSON.stringify(
+  return evidenceV1('printed schedule',JSON.stringify(
     pages.map((page,i)=>[
       page.width,page.height,page.annotations,
       page.lines.map(({x,y,text})=>[

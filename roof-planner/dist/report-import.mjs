@@ -1,3 +1,4 @@
+import {isPlannerReport} from './report.mjs';
 import {readPortableModel} from './portable-model.mjs';
 import {lookupPrintedReport} from './reviewed-plans.mjs';
 import {summarize} from './geometry.mjs';
@@ -26,7 +27,7 @@ export function verifyReportModel(raw,pages){
 
 export async function readReportModel(doc){
   const first=doc.pages[0]?.lines || [];
-  if(first[0]?.text!=='TAYLOR METAL PRODUCTS'||first[1]?.text!=='PROJECT REPORT')return null;
+  if(!isPlannerReport(first))return null;
   // Never feed cut table rows to the generic door and window parser.
   try {
     const bytes=await doc.modelAttachment();

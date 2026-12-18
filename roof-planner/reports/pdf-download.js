@@ -20,7 +20,8 @@ async function downloadProjectPDF(input,mode,includePlans){
  box.showModal();
  try{
   const {bytes,n,editable}=await buildProjectFile(input,mode,includePlans,update);
-  const name=(input.state.quote.projectName||'Roof Planner').replace(/[\\/:*?"<>|\x00-\x1f]/g,' ').trim().slice(0,90)||'Roof Planner';
+  const {REPORT_APP}=use('report');
+  const name=(input.state.quote.projectName||REPORT_APP).replace(/[\\/:*?"<>|\x00-\x1f]/g,' ').trim().slice(0,90)||REPORT_APP;
   const suffix={quote:'Quote',views:'Model Views',panels:'Panel Layout',material:'Material List',full:'Complete Project'}[mode]||'Report';
   const fileName=name+' - '+suffix+'.pdf';
   const file=new File([bytes],fileName,{type:'application/pdf'});
@@ -28,7 +29,7 @@ async function downloadProjectPDF(input,mode,includePlans){
   again.href=objectURL;again.download=fileName;again.hidden=false;
   el('pdfState').textContent='PDF ready';
   const size=file.size<104858?Math.ceil(file.size/1024)+' KB':(file.size/1048576).toFixed(1)+' MB';
-  const modelMessage=mode!=='full'?'':editable?' Reopen this PDF in Roof Planner to edit the model.':' The editable model could not be attached. Use Save project to keep an editable copy.';
+  const modelMessage=mode!=='full'?'':editable?' Reopen this PDF in '+REPORT_APP+' to edit the model.':' The editable model could not be attached. Use Save project to keep an editable copy.';
   update(n+(n===1?' page':' pages')+'  /  '+size+'. Check your downloads for '+fileName+'.'+(includePlans?' The original blueprint sheets are included.':'')+modelMessage);
   again.click();
   if(navigator.share&&navigator.canShare?.({files:[file]})){

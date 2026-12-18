@@ -56,9 +56,8 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
   fromPlans.title='Read the sheets directly and start an editable project. Undo restores the previous project.';
   const compact=matchMedia('(max-width:880px)');
   function positionAction(){
-    const download=document.querySelector('#savePreview');
-    if(compact.matches&&download) download.before(fromPlans);
-    else if(compact.matches&&document.querySelector('.header-actions'))document.querySelector('.header-actions').prepend(fromPlans);
+    const actions=document.querySelector('.header-actions');
+    if(compact.matches&&actions) actions.prepend(fromPlans);
     else anchor.parentElement.prepend(fromPlans);
   }
   positionAction();compact.addEventListener('change',positionAction);

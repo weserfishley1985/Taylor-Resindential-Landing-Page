@@ -61,7 +61,7 @@ function drawSample(canvas, profile, width, color, panStyle) {
 export function setupPanelCatalog({host,surface,onApply,getCurrent}) {
  const panel=document.createElement('details');
  panel.className='catalog-panel';
- panel.innerHTML="<summary>Taylor Metal profiles &amp; finishes</summary><label>Find a profile<input type=\"search\" placeholder=\"Search profile or series\"></label><label>Panel profile<select class=\"catalog-profile\"></select></label><label>Coverage width<select class=\"catalog-width\"></select></label><label class=\"catalog-pan-row\" hidden>Pan style<select class=\"catalog-pan\"></select></label><label>Preview finish<select class=\"catalog-finish\"></select></label><label class=\"catalog-custom\">Custom preview color<input type=\"color\"></label><figure class=\"catalog-modeled\" hidden><canvas width=\"640\" height=\"275\" class=\"catalog-sample\" role=\"img\" aria-label=\"Installed panel in the selected finish\"></canvas><figcaption class=\"catalog-caption\" aria-live=\"polite\"></figcaption></figure><button class=\"primary full catalog-apply\" type=\"button\">Apply &amp; view in 3D</button><figure class=\"catalog-reference\" hidden><a class=\"catalog-reference-link\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Open the Taylor Metal product page\"><span class=\"catalog-image-wrap\"></span></a><figcaption>Taylor Metal catalog photo · factory example</figcaption></figure><p class=\"catalog-spec\"></p><a class=\"catalog-drawing\" target=\"_blank\" rel=\"noopener noreferrer\">Taylor Metal product &amp; drawings</a><p class=\"source\">Screen colors are approximate. Verify the finish and availability with Taylor Metal.</p><a href=\"https://taylormetal.com/colors-and-finishes/\" target=\"_blank\" rel=\"noopener noreferrer\">Taylor Metal color charts</a>";
+ panel.innerHTML="<summary>Panel profiles &amp; finishes</summary><label>Find a profile<input type=\"search\" placeholder=\"Search profile or series\"></label><label>Panel profile<select class=\"catalog-profile\"></select></label><label>Coverage width<select class=\"catalog-width\"></select></label><label class=\"catalog-pan-row\" hidden>Pan style<select class=\"catalog-pan\"></select></label><label>Preview finish<select class=\"catalog-finish\"></select></label><label class=\"catalog-custom\">Custom preview color<input type=\"color\"></label><figure class=\"catalog-modeled\" hidden><canvas width=\"640\" height=\"275\" class=\"catalog-sample\" role=\"img\" aria-label=\"Installed panel in the selected finish\"></canvas><figcaption class=\"catalog-caption\" aria-live=\"polite\"></figcaption></figure><button class=\"primary full catalog-apply\" type=\"button\">Apply &amp; view in 3D</button><figure class=\"catalog-reference\" hidden><a class=\"catalog-reference-link\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Open the manufacturer’s product page\"><span class=\"catalog-image-wrap\"></span></a><figcaption>Catalog photo · factory example</figcaption></figure><p class=\"catalog-spec\"></p><a class=\"catalog-drawing\" target=\"_blank\" rel=\"noopener noreferrer\">Product details &amp; drawings</a><p class=\"source\">Screen colors are approximate. Verify the finish and availability with the manufacturer.</p><a href=\"https://taylormetal.com/colors-and-finishes/\" target=\"_blank\" rel=\"noopener noreferrer\">Manufacturer color charts</a>";
  const heading=host.querySelector('h2');
  if(heading)heading.after(panel);else host.prepend(panel);
  const find=s=>panel.querySelector(s),search=find('input[type=search]'),profiles=find('.catalog-profile'),widths=find('.catalog-width'),finishes=find('.catalog-finish'),custom=find('input[type=color]');
@@ -75,7 +75,7 @@ export function setupPanelCatalog({host,surface,onApply,getCurrent}) {
   if(shownImage===path)return;
   shownImage=path;imageWrap.replaceChildren();reference.hidden=true;
   if(!path)return;
-  const img=document.createElement('img');img.alt=profile.name+' from Taylor Metal';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+  const img=document.createElement('img');img.alt=profile.name+' · manufacturer’s sample';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
   find('.catalog-reference-link').href=profile.url;
   img.onload=()=>{if(shownImage===path)reference.hidden=false;};
   img.onerror=()=>{if(shownImage===path)reference.hidden=true;};
@@ -129,9 +129,9 @@ export function setupPanelCatalog({host,surface,onApply,getCurrent}) {
   if(profile?.maxLength)details.push('Published standard max '+feet(profile.maxLength));
   if(profile?.stretchOut)details.push('Published stretch-out '+profile.stretchOut);
   if(profile && !profile.stretchOut)details.push('Stretch-out requires factory confirmation');
-  if(profile && !profile.maxLength)details.push('Confirm maximum length with Taylor Metal');
+  if(profile && !profile.maxLength)details.push('Confirm maximum length with the manufacturer');
   if(profile?.note)details.push(profile.note);
-  if(profile && !profile.shape)details.push('Reference only. Open Taylor Metal’s drawing for this configuration.');
+  if(profile && !profile.shape)details.push('Reference only. Open the manufacturer’s drawing for this configuration.');
   else if(profile)details.push('Bend shapes and shallow relief are approximate. See the product drawing for fabrication details.');
   spec.textContent=details.join(' · ');
   apply.disabled=Boolean(profile&&!profile.shape);

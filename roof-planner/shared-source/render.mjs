@@ -7,11 +7,13 @@ const read=file=>readFileSync(new URL(file,import.meta.url),'utf8');
 export function sharedPage(src,poster){
 function sub(a,b){ const next=src.replace(a,()=>b); assert.notEqual(next===src,true,String(a).slice(0,100));src=next; }
 sub(poster,'');
-sub('<title>Taylor Metal Roof Planner</title>','<title>Shared project | Taylor Metal</title><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet">');
-sub('Trace roof planes on real aerial imagery, measure slopes, and plan metal roofing panels.','Open the shared 3D roof model, project measurements and original blueprints in your browser.');
+sub('<title>Get Your Sheet Together</title>','<title>Shared project | Get Your Sheet Together</title><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet">');
+const brand=src.match(/<div class="brand">.*?<\/div><\/div>/)?.[0];
+assert.ok(brand);
+sub(/<div class="preview-files">[\s\S]*?<\/div><\/header>/,'</header>');
 
 sub('</style>',read('share.css')+'\n'+read('sheets.css')+'\n'+'\n</style>');
-sub(/<body data-start-scene="workshop">[\s\S]*?<header>/, '<body data-start-scene="workshop" class="overview shareLocked">'+read('share.html')+'<header>');
+sub(/<body data-start-scene="workshop">[\s\S]*?<header>/, '<body data-start-scene="workshop" class="overview shareLocked">'+read('share.html').replaceAll('<!--brand-->',brand)+'<header>');
 sub('state=previewWorkshop();','state=parseProject(sharedProject);');
 sub('function updateMetrics(){',`function updateMetrics(){
  refreshShareContext(state);

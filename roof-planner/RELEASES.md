@@ -1,5 +1,13 @@
 # Release record
 
+## Get Your Sheet Together — December 18, 2026
+
+Plan your entire metal exterior in one place
+
+R3. The planner, shared viewer, printouts, PDF metadata, wall cut sheets, measured plans, download names and documentation now use the new identity. The panel library retains supplier URLs and product identifiers. Existing project links, attached drawings, file format 13, version 1 drawing fingerprints and quantities are unchanged. Earlier report covers are recognized by their panel summary labels. Restore the roof-planner subtree from 175120ddad6f68a17723a72f00e08b4fc1740285 to roll back. Historical tags are unchanged.
+
+PASS locally. All 40 automated suites passed. Chrome checks covered standalone and shared headers from 320 to 1540 pixels, app download, touch-width and desktop imports, original files and older reports, editable project reopening, SVG, CSV and new PDF exports. The report checks included the name and slogan on every generated page, document metadata, embedded models and the original shared drawing page count. Hosted checks are recorded separately after deployment.
+
 ## Eave returns and masonry finishes — December 18, 2026
 
 R3. Restore the roof-planner subtree at 0d81898cb3277696c80438205236791dd2504338 to roll back. Preserve version 13 files first. Version 13 adds a validated finish to exterior walls and retains older project formats 2–12. Portable reports accept versions 11–13 and remap wall references. Both planner builds use the same geometry. The saved shared project and its attached drawings are unchanged.
