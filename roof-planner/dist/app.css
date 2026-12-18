@@ -108,3 +108,20 @@
 #autoBuildResult span:last-child{color:#74e3ff;font-weight:bold;margin:6px 0 0}
 .pi-dialog .pi-fields .pi-missing{outline:1px solid #f6bc6b}
 .pi-dialog .pi-status{font-weight:600}
+#dialog:has(#finishReview){width:min(94vw,740px);padding-bottom:0;max-height:92dvh}
+#finishReview{line-height:1.5;font-size:14px;color:#c4ddea}
+#finishReview .wf-row{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(185px,32%) 112px;gap:12px;padding:14px 0;border-top:1px solid #355366}
+#finishReview strong,#finishReview small{display:block;overflow-wrap:anywhere}
+#finishReview strong{color:#f5fbff}
+#finishReview small{font-size:12px;margin-top:4px}
+#finishReview :is(label,input,select){margin:0;min-width:0}
+#finishReview [hidden]{display:none}
+#finishReview .wf-footer{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#102b3c;border-top:1px solid #476579;padding:12px}
+#finishReview button{flex:none}
+#finishReview input[aria-invalid=true]{outline:2px solid #ffd79a}
+@media(max-width:670px){
+ #finishReview .wf-row{grid-template-columns:minmax(0,1fr) 92px;gap:8px}
+ #finishReview .wf-row div{grid-column:1/-1}
+ #finishReview select:has(+[hidden]){grid-column:1/-1}
+ #finishReview .wf-footer{font-size:12px;padding:10px 2px}
+}

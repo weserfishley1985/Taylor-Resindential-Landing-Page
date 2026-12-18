@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import {readRoofNetwork} from './dist/roof-network.mjs';
+import {solveElevations} from './dist/roof-registration.mjs';
 import {FT,area,unproject,summarize} from './dist/geometry.mjs';
 import {createProjectState} from './dist/project.mjs';
 
 // Build independent paper-space fixtures with a cross gable, a lower
 // overlapping porch and four arrow directions. Coordinates below are feet.
 const line=(text,x=20,y=20,axis='x',right=x+18)=>({text,x,y,right,height:6,axis});
-function example({scale=9,left=110,bottom=760,ink='#391bce',page=6,whole=false,
+function example({scale=9,left=110,bottom=760,ink='#391bce',page=6,whole=false,details=[],
                   reverseTags=false,omit=false,extra=false,conflict=false,bow=false,short=false}={}){
   const lines=[line('Roof Plan'),line('1/'+(72/scale)+'" = 1\'-0"')];
   const paths=[];
@@ -39,6 +40,7 @@ function example({scale=9,left=110,bottom=760,ink='#391bce',page=6,whole=false,
   contour([[15,32],[22,24],[22,end],[15,end]]);
   contour(bow?[[4,-7],[40,-7],[4,0],[40,1],[24,1]]:[[4,-7],[40,-7],[40,1],[4,1]]);
   if(extra)contour([[2,2],[4,2],[4,3],[2,3]]);
+  for(const detail of details)contour(detail);
   arrow(6,24,0,1,7);
   arrow(12,8,0,-1,7);
   arrow(25.5,37,1,0,8);
@@ -81,6 +83,57 @@ near(Math.abs(half.points[i].y-half.points[(i+1)%half.points.length].y),17);
 const extra=await readRoofNetwork(example({extra:true}));
 assert.equal(extra.planes.length,5);
 assert.ok(extra.notes.some(n=>/without confirmed slope/.test(n)));
+
+// Untagged gable returns are below the rake. Test all drain directions,
+// a square end and a second miter, reversed paths, two scales, split
+// strokes, and a slightly displaced corner in paper coordinates.
+const west=[[0,32],[0,26],[1.5,24.5],[1.5,30.5]];
+const east=[[44,0],[44,7],[43,7],[43,1]];
+const north=[[29,45],[27,45],[25,45],[25,44.6],[28.6,44.6]];
+for(const options of [{},{scale:18,left:411,bottom:987,ink:'',page:9,whole:true}]){
+  const details=[west,east,north];
+  if(options.whole)details[0]=west.map(([x,y])=>[x+.015,y-.013]).reverse();
+  const {planes,notes}=await readRoofNetwork(example({...options,details}));
+  const returns=planes.slice(5);
+  assert.deepEqual(returns.map(f=>[f.side,f.pitch,f.returnHost]),[['West',7,0],['East',7,1],['North',8,2]]);
+  const solved=solveElevations(planes,{highest:27,lower:8,ridges:[]});
+  assert.deepEqual(solved.lower,[4]);
+  for(const [i,face] of returns.entries()){
+    assert.ok(face.edges.includes('Hip') && face.edges.includes('Eave') && face.edges.includes('Flashing'));
+    near(solved.eaves[i+5],solved.eaves[face.returnHost]);
+  }
+  near(area(returns[0].points),6*1.5);
+  near(area(returns[1].points),6.5);
+  near(area(returns[2].points),3.8*.4);
+  assert.ok(notes.some(note=>/narrow strip/.test(note)));
+  assert.ok(!notes.some(note=>/Excluded/.test(note)));
+}
+
+// South-draining return on a newly oriented gable. Rotate the entire
+// geometry, arrowheads and labels by a quarter turn in the sheet frame.
+const turned=example({details:[east]});
+const turn=({x,y})=>({x:850-y,y:x+150});
+for(const path of turned.vectors)for(const point of path)Object.assign(point,turn(point));
+for(const row of turned.pages.at(-1).lines.filter(l=>l.text.endsWith(': 12'))){
+  const center=turn({x:row.x+(row.axis==='x'?9:2),y:row.y+(row.axis==='x'?2:-9)});
+  row.axis=row.axis==='x'?'y':'x';
+  row.x=center.x-(row.axis==='x'?9:2);
+  row.y=center.y+(row.axis==='x'?-2:9);
+  row.right=row.x+18;
+}
+const rotated=await readRoofNetwork(turned);
+assert.equal(rotated.planes.at(-1).side,'South');
+
+for(const details of [
+  [west,west], // conflicting/overprinted contours
+  [[[0,32],[0,25],[1,25],[1,32]]], // no miter
+  [[[0,32],[0,25],[1,25],[1,30]]], // conflicting pitch
+  [[[0,32],[0,25],[4,25],[4,28]]], // too deep for a return
+  [west.map(([x,y])=>[x+.25,y])], // no tagged corner
+  [[[15,45],[18,45],[18,46],[16,46]]] // extends beyond the roof, not below the rake
+]){
+  assert.equal((await readRoofNetwork(example({details}))).planes.length,5);
+}
 for(const cfg of [{omit:true},{conflict:true},{bow:true}])assert.equal(await readRoofNetwork(example(cfg)),null);
 const duplicate=example();
 duplicate.pages.push({...duplicate.pages[1],number:7});

@@ -786,6 +786,23 @@ svg.leaflet-image-layer.leaflet-interactive path {
 #autoBuildResult span:last-child{color:#74e3ff;font-weight:bold;margin:6px 0 0}
 .pi-dialog .pi-fields .pi-missing{outline:1px solid #f6bc6b}
 .pi-dialog .pi-status{font-weight:600}
+#dialog:has(#finishReview){width:min(94vw,740px);padding-bottom:0;max-height:92dvh}
+#finishReview{line-height:1.5;font-size:14px;color:#c4ddea}
+#finishReview .wf-row{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(185px,32%) 112px;gap:12px;padding:14px 0;border-top:1px solid #355366}
+#finishReview strong,#finishReview small{display:block;overflow-wrap:anywhere}
+#finishReview strong{color:#f5fbff}
+#finishReview small{font-size:12px;margin-top:4px}
+#finishReview :is(label,input,select){margin:0;min-width:0}
+#finishReview [hidden]{display:none}
+#finishReview .wf-footer{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#102b3c;border-top:1px solid #476579;padding:12px}
+#finishReview button{flex:none}
+#finishReview input[aria-invalid=true]{outline:2px solid #ffd79a}
+@media(max-width:670px){
+ #finishReview .wf-row{grid-template-columns:minmax(0,1fr) 92px;gap:8px}
+ #finishReview .wf-row div{grid-column:1/-1}
+ #finishReview select:has(+[hidden]){grid-column:1/-1}
+ #finishReview .wf-footer{font-size:12px;padding:10px 2px}
+}
 
 .preview-files{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 12px;background:#0d2234;color:#ceeaf5}.preview-files button{padding:6px 10px}.preview-files .note{font-size:12px}#preview-error{margin:0;color:#ffcba8}#shareGate{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#091c2d;z-index:9999}
 #shareGate>div{max-width:31rem}#shareGate b,#shareBar small{font-size:.75rem;letter-spacing:.12em;color:#5adaff;font-weight:650}
@@ -964,6 +981,7 @@ const {REPORT_TYPES,buildReportHtml}=use("report");
 const {setupWallPanelControls}=use("wall-panel-controls");
 const {getPanelProfile,selectedPan}=use("panel-catalog");
 const {setupPanelCatalog}=use("panel-catalog-controls");
+const {editWallFinishes}=use("wall-finish-editor");
 const {setupWallEditor}=use("wall-editor");
 const {setupWallClickTools}=use("wall-click-tools");
 const {getWalls}=use("walls");
@@ -979,8 +997,8 @@ const num=(n,d=0)=>n.toLocaleString('en-US',{maximumFractionDigits:d}),feet=n=>{
 let wallPanelControls,roofCatalog,wallCatalog;
 let state=createProjectState(),selected=null,selectedOutline=null,selectedEdge=null,step=1,tool='pan',draft=[],draftTargets=[],history=[],edgeType='Eave',view='map',locked=false,viewer=null,summary=null,outlineBusy=false,pendingCamera=null;
 const map=L.map('map',{center:[44.9385,-123.0303],zoom:18,maxZoom:23,minZoom:3,doubleClickZoom:false,zoomControl:true});
-async function generateHouse(){try{const width=+$('#houseWidth').value,depth=+$('#houseDepth').value,pitch=+$('#housePitch').value,wallHeight=+$('#wallHeight').value;if(state.faces.length&&!(await confirmReplacement('Replace the existing roof planes with this house? You can restore them with Undo.','Replace roof planes')))return;const center=map.getCenter(),origin={lat:center.lat,lng:center.lng},template=gableHouseTemplate({widthFeet:width,depthFeet:depth,pitch,eaveHeight:wallHeight}),toGeo=point=>unproject(point,origin),part={id:crypto.randomUUID(),name:'Main house',wallHeight:template.wallHeight,footprint:template.footprint.map(toGeo)};checkpoint();state.origin=origin;state.outlines=[];state.faces=template.faces.map(face=>({...face,id:crypto.randomUUID(),points:face.points.map(toGeo)}));state.wallOpenings=(state.wallOpenings||[]).filter(o=>(state.walls||[]).some(w=>w.id===o.wallId));state.building={kind:'multi-gable',parts:[part]};selected=state.faces[0].id;selectedOutline=null;selectedEdge=null;draft=[];draftTargets=[];$('#dialog').close();fit();render();updateEditor();toast('Editable gable house generated from typed dimensions. Drag corners or edit lines and pitches anytime.')}catch(err){toast(err.message)}}
-function addBuildingPart(){try{const name=$('#partType').value,width=+$('#partWidth').value,depth=+$('#partDepth').value,pitch=+$('#partPitch').value,wallHeight=+$('#partWallHeight').value,x=+$('#partX').value,y=+$('#partY').value,origin=state.origin||map.getCenter(),template=gableHouseTemplate({widthFeet:width,depthFeet:depth,pitch,eaveHeight:wallHeight,centerXFeet:x,centerYFeet:y,name}),toGeo=point=>unproject(point,origin),part={id:crypto.randomUUID(),name,wallHeight:template.wallHeight,footprint:template.footprint.map(toGeo)};checkpoint();state.origin=origin;state.faces.push(...template.faces.map(face=>({...face,id:crypto.randomUUID(),points:face.points.map(toGeo)})));const legacy=state.building?.footprint?[{id:crypto.randomUUID(),name:'Main house',wallHeight:state.building.wallHeight,footprint:state.building.footprint}]:[];state.building={kind:'multi-gable',parts:[...(state.building?.parts||legacy),part]};selected=state.faces.at(-1).id;$('#dialog').close();fit();render();updateEditor();toast(`${name} section added. Drag it into place or edit its roof planes and edges anytime.`)}catch(err){toast(err.message)}}
+async function generateHouse(){try{const width=+$('#houseWidth').value,depth=+$('#houseDepth').value,pitch=+$('#housePitch').value,wallHeight=+$('#wallHeight').value;if(state.faces.length&&!(await confirmReplacement('Replace the existing roof planes with this house? You can restore them with Undo.','Replace roof planes')))return;const center=map.getCenter(),origin={lat:center.lat,lng:center.lng},template=gableHouseTemplate({widthFeet:width,depthFeet:depth,pitch,eaveHeight:wallHeight}),toGeo=point=>unproject(point,origin),part={id:crypto.randomUUID(),name:'Main house',wallHeight:template.wallHeight,footprint:template.footprint.map(toGeo)};checkpoint();state.origin=origin;state.outlines=[];state.faces=template.faces.map(face=>({...face,id:crypto.randomUUID(),points:face.points.map(toGeo)}));state.wallFinishes=(state.wallFinishes||[]).filter(f=>(state.walls||[]).some(w=>w.id===f.wallId));state.wallOpenings=(state.wallOpenings||[]).filter(o=>(state.walls||[]).some(w=>w.id===o.wallId));state.building={kind:'multi-gable',parts:[part]};selected=state.faces[0].id;selectedOutline=null;selectedEdge=null;draft=[];draftTargets=[];$('#dialog').close();fit();render();updateEditor();toast('Editable gable house generated from typed dimensions. Drag corners or edit lines and pitches anytime.')}catch(err){toast(err.message)}}
+function addBuildingPart(){try{const name=$('#partType').value,width=+$('#partWidth').value,depth=+$('#partDepth').value,pitch=+$('#partPitch').value,wallHeight=+$('#partWallHeight').value,x=+$('#partX').value,y=+$('#partY').value,origin=state.origin||map.getCenter(),template=gableHouseTemplate({widthFeet:width,depthFeet:depth,pitch,eaveHeight:wallHeight,centerXFeet:x,centerYFeet:y,name}),toGeo=point=>unproject(point,origin),part={id:crypto.randomUUID(),name,wallHeight:template.wallHeight,footprint:template.footprint.map(toGeo)};checkpoint();state.origin=origin;state.faces.push(...template.faces.map(face=>({...face,id:crypto.randomUUID(),points:face.points.map(toGeo)})));const legacy=state.building?.footprint?[{id:'building-0',name:'Main house',wallHeight:state.building.wallHeight,footprint:state.building.footprint}]:[];state.building={kind:'multi-gable',parts:[...(state.building?.parts||legacy),part]};selected=state.faces.at(-1).id;$('#dialog').close();fit();render();updateEditor();toast(`${name} section added. Drag it into place or edit its roof planes and edges anytime.`)}catch(err){toast(err.message)}}
 const tiles=L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:23,crossOrigin:true,attribution:'Imagery © Esri, Vantor, Earthstar Geographics, GIS User Community'});
 L.control.scale({metric:false,imperial:true,position:'bottomleft',maxWidth:140}).addTo(map);
 const shapes=L.layerGroup().addTo(map),handles=L.layerGroup().addTo(map),draftLayer=L.layerGroup().addTo(map),snapGuide=L.layerGroup().addTo(map);
@@ -1045,7 +1063,9 @@ function render(){
   result.hidden=!ref;
   if(ref){
    const [summary,warning,measurements]=ref.notes;
-   result.innerHTML='<strong>'+esc(summary)+'</strong><span>'+esc(measurements||'')+'</span>'+esc(warning||'')+'<span>Review drawing references →</span>';
+   const n=state.wallFinishes?.length||0;
+   const materials=n?'<span>Masonry excluded on '+n+' wall section'+(n===1?'':'s')+'</span>':'';
+   result.innerHTML='<strong>'+esc(summary)+'</strong><span>'+esc(measurements||'')+'</span>'+materials+esc(warning||'')+'<span>Review drawing references →</span>';
   }
  }
  summary=summarize(state.faces,state.origin,state.settings);shapes.clearLayers();handles.clearLayers();drawDraft();for(const wall of state.walls||[])L.polyline([lat(wall.a),lat(wall.b)],{color:'#edc383',weight:5}).bindTooltip(esc(wall.name)+' · '+wall.height+' ft high').addTo(shapes);
@@ -1123,6 +1143,8 @@ wallPanelControls = setupWallPanelControls({getState:()=>state,checkpoint,render
  viewPanels:()=>{goStep(5);void setView('three')}
 });
 setupWallEditor({getState:()=>state,checkpoint,render,showDialog});
+function reviewWallFinishes(){editWallFinishes({state,checkpoint,render,showDialog});}
+$('#wallFinishes').onclick=reviewWallFinishes;
 setupWallClickTools({getState:()=>state,checkpoint,render,showDialog,map,setView,
  inspectPanel:(wallId,offset)=>view==='three' && step===5 && state.wallPanels?.show===true && Boolean(wallPanelControls) && wallPanelControls.openPanel(wallId,offset)!==false,
  setTool:()=>{goStep(1);setTool('pan')}});
@@ -1388,7 +1410,8 @@ drawingReferences.onclick = () => {
   return '<h3>'+esc(part.name)+'</h3><p>'+esc(ref.file)+'</p><ul>'+ref.notes.map(note=>'<li>'+esc(note)+'</li>').join('')+'</ul>'+
    (openingRef ? '<details><summary>Opening references at import</summary><ul>'+openingRef+'</ul></details>' : '');
  }).join('');
- showDialog('Drawing references',html);
+ showDialog('Drawing references','<button id="checkFinishes" class="full">Review wall finishes</button>'+html);
+ $('#checkFinishes').onclick=reviewWallFinishes;
 };
 
 $('#quoteSetup').onclick=()=>{quoteToUI();$('#quoteDialog').showModal()};$('#closeQuote').onclick=()=>$('#quoteDialog').close();
@@ -1472,6 +1495,7 @@ return {};
 factories["auto-building"]=function(){
 // This path accepts only displayed sheets. No model attachments, project
 // identifiers, saved geometry, file hashes or network services are consulted.
+const {readWallFinishes}=use("auto-finishes");
 const {recognizePlan}=use("plan-recognition");
 const {readEnvelope}=use("auto-envelope");
 const {detectRoofLayout}=use("auto-roofs");
@@ -1525,7 +1549,7 @@ async function analyzeBlueprint(doc,filename,{signal,onProgress}={}){
     throw Error('Select the original blueprint set. Use Open project or plans for a planner report.');
   // Multiple ratios can belong to different closed, arrow-marked roof faces.
   // Require supporting wall registration and elevation evidence before using them.
-  let networkError=false;
+  let networkError=false,returns;
   try{
     const draft=await readNetworkDraft(doc,filename,step);
     signal?.throwIfAborted();
@@ -1548,6 +1572,7 @@ async function analyzeBlueprint(doc,filename,{signal,onProgress}={}){
     try{
       const envelope=await readEnvelope(doc,v,scan.frontSide);
       absorb(envelope);
+      returns=envelope.returns;
       if(envelope.conflict)scan.conflict=true;
     }catch{issues.push('Some drawn outlines could not be measured. Check the printed dimensions.');}
   }
@@ -1588,6 +1613,11 @@ async function analyzeBlueprint(doc,filename,{signal,onProgress}={}){
     if(v.overhang!=null)review.roofLayout={overhang:v.overhang,canopies:[]};
     else issues.push('Overhangs were unclear. The roof ends at the wall line in this draft.');
   }
+  if(returns&&v.roofType==='gable'&&returns.ridge===v.ridge&&review.roofLayout&&v.pitch>0){
+    review.returns=returns.faces;
+    for(const [i,f] of returns.faces.entries())notes.unshift('Sheet '+returns.number+' · Return '+(i+1)+' · '+f.side+
+      ' · '+Number((f.depth*12).toFixed(1))+' in run. Pitch and eave estimated from matching gable miter. Check exposure and flashing.');
+  }
   step('Fitting doors and windows to the exterior walls…');
   let frames=raster?.values?.width?raster:null;
   if(!frames){
@@ -1602,6 +1632,9 @@ async function analyzeBlueprint(doc,filename,{signal,onProgress}={}){
     const shell=buildPlanProject(baseline,review,center);
     review.openings=checkOpenings(shell,candidates,issues);
     if(!frames?.complete&&review.openings.length)issues.push('Check all four walls for omitted or repeated openings.');
+    step('Checking the wall finishes on the elevations…');
+    const materials=await readWallFinishes(doc,buildPlanProject(baseline,review,center),frames?.views,scan.frontSide);
+    review.finishes=materials.finishes;
     const count=shell.faces.length;
     const summary='Automatic draft · '+count+' roof plane'+(count===1?'':'s')+' · 4 walls · '+review.openings.length+' openings';
     const geometry=v.width+' × '+v.depth+' ft · '+v.wallHeight+' ft low wall · '+v.roofType+' roof · '+v.pitch+'/12'+
@@ -1609,7 +1642,7 @@ async function analyzeBlueprint(doc,filename,{signal,onProgress}={}){
     const layout=review.shedLayout||review.roofLayout;
     const extensions=layout?.canopies.map(c=>c.name+' · '+(c.end-c.start)+' × '+c.projection+' ft · '+c.pitch+'/12 · '+c.eave+' ft eave · '+(c.posts?.length||0)+' posts')||[];
     review.notes=unique([summary,issues[0]||'Verify the measurements against the original sheets before ordering.',geometry,
-      ...issues,layout&&'Main roof overhang · '+layout.overhang+' ft',...extensions,
+      ...materials.notes,...issues,layout&&'Main roof overhang · '+layout.overhang+' ft',...extensions,
       'Draft defaults are 16-inch Versa-Span roofing and 16-inch Polar White Board and Batten siding. Confirm materials, gauge and coverage against the specifications.',
       ...Object.values(sources),...notes]).slice(0,60);
     buildPlanProject(baseline,review,center);
@@ -1865,7 +1898,9 @@ async function match(doc,bands,ref) {
     'Check the scaled openings ('+openings.length+') against the original elevations.'+
       (views.some(v=>v.band.page.annotations?.length)?' Markup edits to openings were not applied.':''), ...warnings
   ];
-  return {values,sources,openings,notes,complete:!warnings.length};
+  const registrations=views.map(v=>({number:v.band.page.number,side:v.band.side,
+    x:v.left/v.scale,y:v.floor/v.scale,scale:(v.right-v.left)/v.scale/(v.gable?ref.span:length)}));
+  return {values,sources,openings,notes,views:registrations,complete:!warnings.length};
 }
 
 async function detectElevations(doc) {
@@ -1885,6 +1920,7 @@ async function detectElevations(doc) {
 return {detectElevations};
 };
 factories["auto-envelope"]=function(){
+const {gableReturns}=use("roof-network");
 const {linesOn,drawingScale}=use("cad-measurements");
 const {dimensionFeet}=use("plan-recognition");
 
@@ -1984,7 +2020,7 @@ async function readEnvelope(doc,known,front='South'){
   const list=offers.get(k)||[];
   list.push({v,source:'Sheet '+page.number+' · '+how});offers.set(k,list);
  };
- const views=[];
+ const views=[],gables=[];
  for(const page of doc.pages){
   const lines=linesOn(page);
   const floor=lines.some(t=>floorName.test(t.text)),roof=lines.some(t=>roofName.test(t.text));
@@ -2030,6 +2066,7 @@ async function readEnvelope(doc,known,front='South'){
     for(const b of fits){
      const shape=identifyRoof(b,seg,scale);
      if(!shape)continue;
+     if(shape.roofType==='gable')gables.push({box:b,scale,number:page.number,ridge:shape.ridge});
      const how='Roof outline and '+(shape.roofType==='hip'?'four hip lines.':'centered ridge.');
      for(const [k,value] of Object.entries(shape))offer(k,value,page,how);
      offer('overhang',wholeInch((b.width-w)/2),page,'Scaled difference between eave outline and wall dimensions.');
@@ -2050,10 +2087,241 @@ async function readEnvelope(doc,known,front='South'){
   }
   if(known[key]==null){values[key]=items[0].v;sources[key]=items[0].source;}
  }
- return {values,sources,notes,conflict:notes.length>0};
+ const result={values,sources,notes,conflict:notes.length>0};
+ if(gables.length===1&&!result.conflict){
+  const {box,scale,number,ridge}=gables[0];
+  const faces=gableReturns(await doc.paths(number),box,scale,ridge);
+  if(faces.length)result.returns={faces,ridge,number};
+ }
+ return result;
 }
 
 return {rectangles,readEnvelope};
+};
+factories["auto-finishes"]=function(){
+const {getWalls,openingHeadAt}=use("walls");
+const {FT}=use("geometry");
+
+// Compare the registered exterior views with the *visible* wall spans in
+// plan. X increases to the viewer's right, Y is feet above finished floor.
+const sides=['South','East','North','West'];
+const median=xs=>xs.sort((a,b)=>a-b)[Math.floor(xs.length/2)];
+const inch=x=>Math.round(x*12)/12;
+const show=x=>Number(x.toFixed(3));
+function segments(state){
+  const walls=getWalls(state);
+  const xs=walls.map(w=>w.a.x),ys=walls.map(w=>w.a.y);
+  const l=Math.min(...xs),r=Math.max(...xs),b=Math.min(...ys),t=Math.max(...ys);
+  return walls.map((wall,wallIndex)=>{
+    const {a,profile,widthFeet}=wall,dx=wall.b.x-a.x,dy=wall.b.y-a.y;
+    const k=Math.abs(dx)>Math.abs(dy)?(dx>0?0:2):(dy>0?1:3);
+    const start=[a.x-l,a.y-b,r-a.x,t-a.y][k]/FT;
+    const peak=profile?.segments.reduce((h,s)=>Math.max(h,s.topLeft,s.topRight),0)||wall.height;
+    return {wall,wallIndex,start,end:start+widthFeet,side:sides[k],peak};
+  });
+}
+
+// A general masonry specification (e.g. for foundations or a chimney)
+// cannot locate wall cladding. Require an unambiguous wall and scope.
+function specifications(doc,front){
+  const rows=[];
+  for(const p of doc.pages)for(const line of p.lines){
+    if(rows.length>256)return [];
+    if(typeof line.text!=='string'||line.text.length>150)continue;
+    const s=line.text.toUpperCase().replace(/[′’‘]/g,"'").replace(/[″“”]/g,'"').replace(/\s+/g,' ').trim();
+    const m=/^(ALL EXTERIOR|ALL|FRONT|BACK|REAR|RIGHT|LEFT|NORTH|EAST|SOUTH|WEST) (?:EXTERIOR )?(?:WALLS?|FACADE|ELEVATION)(?: FINISH| CLADDING)?\s*[:=-]?\s+(.+?)\.?$/.exec(s);
+    if(!m)continue;
+    const relative=['FRONT','RIGHT','REAR','LEFT'].indexOf(m[1]==='BACK'?'REAR':m[1]);
+    const side=relative>=0?sides[(sides.indexOf(front)+relative)%4]:sides.find(a=>a.toUpperCase()===m[1]);
+    if(!side&&!m[1].startsWith('ALL'))continue;
+    let text=m[2];
+    const sheet=p.number;
+    if(/^(?:(?:METAL|PANEL|VINYL|WOOD|LAP|VERTICAL|BOARD (?:&|AND) BATTEN) )?SIDING$/.test(text)){
+      rows.push({sheet,side,siding:true});continue;
+    }
+    if(!/\b(?:BRICK|MASONRY|STONE|CMU)\b/.test(text))continue;
+    const sized=/\b(\d{1,3}(?:\.\d+)?)\s*('|"|FT\b|IN\b)(?:\s*-?\s*(\d{1,2})\s*")?/.exec(text);
+    let height=null;
+    if(sized){
+      if(!/\b(?:WAINSCOT(?:ING)?|BASE|BAND|HIGH|HEIGHT|H\.?|TALL|LOWER|TO)\b/.test(text)||
+        Number(sized[3])>=12||sized[3]&&/^(IN|")/.test(sized[2]))continue;
+      height=+sized[1]*(/^(IN|")/.test(sized[2])?1/12:1)+Number(sized[3]||0)/12;
+      if(!(height>0&&height<=200))continue;
+      text=text.replace(sized[0],'').replace(/[,/ -]*(?:(?:METAL )?SIDING ABOVE|WITH (?:METAL )?SIDING ABOVE)$/,'');
+    }else if(/\b(WAINSCOT(?:ING)?|BASE|BAND|LOWER|TO)\b/.test(text))continue;
+    text=text.replace(/\b(?:FULL[- ]HEIGHT|HIGH|HEIGHT|TALL|WAINSCOT(?:ING)?|BAND|BASE|LOWER|TO|AT)\b/g,'')
+      .replace(/^[ :,-]+|[ :,-]+$/g,'').replace(/\s+/g,' ');
+    if(/^(?:(?:NATURAL|CULTURED|MANUFACTURED|FACE|THIN) )?(?:BRICK|MASONRY|STONE|CMU)(?: VENEER| CLADDING)?$/.test(text))
+      rows.push({sheet,side,height});
+  }
+  return rows;
+}
+
+function inWall(w,x,z){
+  const segment=w.profile?.segments.find(s=>x>=s.left&&x<=s.right);
+  const h=segment?segment.topLeft+(x-segment.left)*(segment.topRight-segment.topLeft)/(segment.right-segment.left):w.height;
+  return z<h && !w.openings.some(o=>x>o.offset&&x<o.offset+o.width&&z>o.sill&&z<openingHeadAt(o,x));
+}
+
+// Running bond has transverse joints between consecutive horizontal
+// courses. Parallel siding, panel seams or a rectangular grid are insufficient.
+function brickJoints(beds,uprights,mark){
+  if(beds.length<3||uprights.length<5)return;
+  const byLevel=new Map(),key=y=>Math.round(y*48);
+  for(const h of beds){
+    const k=key(h.y);
+    if(!byLevel.has(k))byLevel.set(k,[]);
+    byLevel.get(k).push(h);
+  }
+  let budget=150000;
+  function crosses(x,y){
+    for(let k=key(y)-1;k<=key(y)+1;k++)for(const b of byLevel.get(k)||[]){
+      if(--budget<0)return false;
+      if(x>=b.l-.04&&x<=b.r+.04)return true;
+    }
+    return false;
+  }
+  const rows=new Map();
+  for(const u of uprights){
+    if(budget<0)return;
+    if(!crosses(u.x,u.y)||!crosses(u.x,u.top))continue;
+    const k=key(u.y);
+    if(!rows.has(k))rows.set(k,new Map());
+    rows.get(k).set(key(u.x),u);
+  }
+  for(const row of rows.values()){
+    if(row.size<2)continue;
+    for(const u of row.values()){
+      const next=rows.get(key(u.top));
+      if(!next||next.size<2||next.has(key(u.x)))continue;
+      // Adjacent courses must repeat with staggered head joints.
+      for(let i=5;i<=48;i++){
+        if(--budget<0)return;
+        const joint=next.get(key(u.x)+i)||next.get(key(u.x)-i);
+        if(joint){
+          mark(u.x,(u.y+u.top)/2,'brick',u.top);
+          mark(joint.x,(joint.y+joint.top)/2,'brick',joint.top);
+          break;
+        }
+      }
+    }
+  }
+}
+
+function pattern(paths,view,span){
+  const {start,wall,peak}=span,w=wall.widthFeet;
+  if(w<3||peak<2||w*peak>60000)return;
+  const columns=Math.max(2,Math.ceil(w/2-1e-6)),step=w/columns;
+  const cells=new Map(),beds=[],uprights=[];
+  function mark(x,y,type,top=y,slope){
+    if(!(x>=0&&x<w&&y>0&&y<peak))return;
+    const k=Math.floor(y)*columns+Math.floor(x/step);
+    let c=cells.get(k);
+    if(!c)cells.set(k,c={up:0,down:0,brick:0,top:0,angles:new Set()});
+    if(slope!=null)c.angles.add(slope);
+    c[type]++;c.top=Math.max(c.top,top);
+  }
+  const {scale}=view;
+  const left=view.x+start*scale;
+  // Short irregular stone strokes have both slopes, repeated across the
+  // surface. Never use hatch color, a pixel count, or one isolated symbol.
+  for(const path of paths)for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i],dx=(b.x-a.x)/scale,dy=(a.y-b.y)/scale;
+    const x=(a.x-left)/scale+dx/2,y=(view.y-a.y)/scale+dy/2;
+    if(y<-.04||y>peak+.04)continue;
+    const u=Math.abs(dx),v=Math.abs(dy);
+    if(v<.01&&u>.35&&x+u/2>0&&x-u/2<w)beds.push({y,l:x-u/2,r:x+u/2});
+    if(x<0||x>=w)continue;
+    if(u<.01&&v>=.14&&v<=1.1)uprights.push({x,y:y-v/2,top:y+v/2});
+    if(u>.01&&v>.01&&u<1.4&&v<1.4){
+      mark(x,y,dx*dy>0?'up':'down',y,Math.round(Math.atan2(v,u)*6));
+    }
+  }
+  brickJoints(beds,uprights,mark);
+  // Examine one-foot rows. Ignore openings and portions above the roof.
+  // A masonry field must reach the base and span most of the wall, even
+  // on a stepped front with different finishes on adjoining segments.
+  const rows=[],columnsSeen=new Map();
+  let stone=0,brick=0;
+  for(let j=0;j<Math.ceil(peak);j++){
+    const row={seen:0,possible:0};
+    for(let i=0;i<columns;i++){
+      if(!inWall(wall,(i+.5)*step,j+.5))continue;
+      row.possible++;
+      const c=cells.get(j*columns+i);
+      if(!c)continue;
+      const irregular=c.angles.size>=4 && c.up+c.down>=step*8 && Math.min(c.up,c.down)>=step*1.5;
+      if(!irregular&&c.brick<2)continue;
+      if(irregular)stone++;else brick++;
+      row.seen++;
+      columnsSeen.set(i,c.top);
+    }
+    rows.push(row);
+  }
+  const strong=rows.map(row=>row.possible>0&&row.seen>=row.possible*.6);
+  if(!strong.slice(0,2).some(Boolean)||columnsSeen.size<columns*.72||stone+brick<4)return;
+  const tops=[...columnsSeen.values()],kind=stone>=brick?'stone':'brick';
+  const last=strong.lastIndexOf(true);
+  const supported=rows.slice(0,last+1);
+  if(last<1||supported.reduce((n,v)=>n+v.seen,0)<supported.reduce((n,v)=>n+v.possible,0)*.72)
+    return {uncertain:true};
+  // Require the hatch to follow the roof across the whole wall. At a
+  // gable peak the uppermost 2 ft bin can contain only a sliver of wall.
+  const total=rows.reduce((n,v)=>n+v.possible,0);
+  const filled=rows.reduce((n,v)=>n+v.seen,0);
+  const toRoof=Math.max(...tops)>=peak-1.6&&last+1>=peak-2&&filled>=total*.9;
+  const fallback=toRoof?{kind,height:null}:{uncertain:true};
+  const edge=median(tops);
+  if(tops.filter(t=>Math.abs(t-edge)<1.1).length<Math.ceil(columns*.65)||last>edge+1)return fallback;
+  // A horizontal termination is required for a wainscot. Bound the
+  // search to the last hatched row and require most of the wall width.
+  const margin=kind==='brick' ? .16 : .55;
+  const breaks=beds.filter(h=>h.y>=edge-.1&&h.y<=edge+margin&&
+    Math.min(h.r,w)-Math.max(h.l,0)>=.72*w).sort((a,b)=>a.y-b.y);
+  // A clear cap below a flat eave still leaves siding above it, even
+  // if the top strip is too short to make up a complete sampling row.
+  if(!breaks.length||breaks[0].y>200||breaks[0].y<1||breaks[0].y>=peak-.08)return fallback;
+  const levels=breaks.filter(h=>h.y-breaks[0].y<.12).map(h=>h.y);
+  return {kind,height:inch(median(levels))};
+}
+
+async function readWallFinishes(doc,state,views=[],front='South'){
+  const spans=segments(state),finishes=[],notes=[];
+  const specs=specifications(doc,sides.includes(front)?front:'South');
+  let budget=2500000;
+  for(const span of spans){
+    const {wallIndex,side,start,end}=span;
+    const candidates=specs.filter(s=>!s.side||s.side===side);
+    const name=span.wall.name.split(' / ').at(-1);
+    const ambiguous=spans.some(s=>s!==span&&s.side===side&&Math.min(s.end,end)-Math.max(s.start,start)>.1);
+    let uncertain=false;
+    if(!ambiguous&&doc.paths)for(const view of views.filter(v=>v.side===side).slice(0,8)){
+      if(![view.scale,view.x,view.y].every(Number.isFinite)||view.scale<1)continue;
+      try{
+        const paths=await doc.paths(view.number);
+        budget-=paths.length;
+        if(budget<0){uncertain=true;break;}
+        const result=pattern(paths,view,span);
+        if(result?.uncertain)uncertain=true;
+        else if(result)candidates.push({...result,sheet:view.number});
+      }catch{uncertain=true;}
+    }
+    const f=candidates.find(c=>!c.siding);
+    if(!f&&!uncertain)continue;
+    if(!f||f.height!=null&&f.height>span.peak+.08||candidates.some(c=>c.siding||c.height!==f.height&&
+       (c.height==null||f.height==null||Math.abs(c.height-f.height)>.17))){
+      notes.push('Check '+name+'. Finish evidence was unclear or conflicting. Siding was retained.');continue;
+    }
+    finishes.push({wallIndex,height:f.height});
+    const source=f.kind?'estimated from '+f.kind+' hatching':'from wall finish label';
+    notes.push('Sheet '+f.sheet+' · '+side+' · '+name+' · Masonry '+(f.height==null?'to roofline':'to '+show(f.height)+' ft above floor, siding above')+'. Finish '+source+'. Verify limits and hidden areas.');
+  }
+  if(finishes.length)notes.unshift('Masonry excluded from siding on '+finishes.length+' wall section'+(finishes.length===1?'':'s')+'. Check the finishes against the elevations before ordering.');
+  else if(!notes.length)notes.push('No masonry finish was confirmed. Check unmarked surfaces and veneer areas before ordering siding.');
+  return {finishes,notes};
+}
+
+return {readWallFinishes};
 };
 factories["auto-openings"]=function(){
 const {drawingScale, linesOn}=use("cad-measurements");
@@ -2160,12 +2428,15 @@ function anchor(paths,lines,title,scale,wall) {
     const floors=bases.map((list,j)=>list.filter(p=>near(p.x,j?b.x:a.x,tolerance) && near(p.y,bottom,scale*.6)));
     if(floors[0].length*floors[1].length>4000)return;
     const shared=floors[0].filter(p=>floors[1].some(q=>near(p.y,q.y,tolerance)));
-    const ground=Math.min(bottom,...shared.map(p=>p.y));
-    const level=levels.some(l=>near(l.y+l.height*.5,ground,scale*.4));
+    // Use the line nearest the two corner feet. A nearby mortar course
+    // can also meet both exterior edges several inches above the floor.
+    const ground=shared.reduce((y,p)=>Math.abs(p.y-bottom)<Math.abs(y-bottom)?p.y:y,Infinity);
+    const base=Number.isFinite(ground)?ground:bottom;
+    const level=levels.some(l=>near(l.y+l.height*.5,base,scale*.4));
     if(!shared.length && !level && a.fit+b.fit>.3)continue;
     const score=(shared.length?4:0)+(level?2:0)-Math.abs(a.x-x)/span-
       Math.abs(b.x-a.x-span)/tolerance-a.fit-b.fit-(title.y-bottom)/span;
-    candidates.push({x:a.x,y:ground,score});
+    candidates.push({x:a.x,y:base,score});
   }
   const [best,...others]=candidates.sort((a,b)=>b.score-a.score);
   if(others.some(p=>best.score-p.score<.05 && (!near(best.x,p.x,tolerance) || !near(best.y,p.y,tolerance))))return;
@@ -2282,7 +2553,7 @@ function readView(paths,lines,title,side,wall,rows,page) {
     catch { skipped=true; continue; }
     openings.push(row);
   }
-  return {openings,skipped};
+  return {openings,skipped,registration:{number:page,side,x:at.x,y:at.y,scale}};
 }
 
 async function detectOpenings(doc,values) {
@@ -2326,7 +2597,7 @@ async function detectOpenings(doc,values) {
   const mismatch=scheduled.some(r=>r.count && scheduled.filter(s=>near(s.width,r.width)&&near(s.height,r.height))
     .reduce((sum,s)=>sum+s.count,0)!==openings.filter(o=>o.kind==='Window' && near(o.width,r.width) && near(o.height,r.height)).length);
   if(mismatch)notes.push('The window schedule and elevation counts differ. Check missing or combined windows.');
-  return {openings,notes,complete:!mismatch && !skipped && sides.every(side=>views.get(side)?.openings.length>0)};
+  return {openings,notes,views:[...views.values()].filter(Boolean).map(v=>v.registration),complete:!mismatch && !skipped && sides.every(side=>views.get(side)?.openings.length>0)};
 }
 
 return {detectOpenings};
@@ -3151,7 +3422,32 @@ function summarize(faces,origin,settings){const rows=faces.map(f=>({face:f,...pl
 
 return {R,rad,project,unproject,area,distance,slopeFactor,gableHouseTemplate,axes,toUV,fromUV,validPolygon,clipX,planeData,edgeSurfaceLength,resizeEdgeEndpoint,planeEquation,roofEdgeKey,connectedRoofs,junctionReport,vertexJunctionReport,snapNearbyJunctions,solvePlaneJunctions,panelLayout,summarize,FT};
 };
+factories["masonry-pattern"]=function(){
+// Illustrative courses in wall-local inches. Only the clipped wall cells
+// determine finish areas. Blocks and joints are never counted as material.
+const palette=['#D7C3A8','#C2AB8D','#B69C7D','#DACDBA','#CBB698','#AF9579'];
+const blocks=[];
+const course=(y,h,offset,widths,tones)=>{
+ let x=offset;
+ for(const [i,w] of widths.entries()){
+  const stone={x:x+.45,y:y+.45,w:w-.9,h:h-.9,color:palette[tones[i]]};
+  blocks.push(stone);
+  // Wrap a stone through the tile boundary to avoid a repeating vertical seam.
+  if(x<0)blocks.push({...stone,x:stone.x+96});
+  x+=w;
+ }
+};
+course( 0, 8, -6,[19,23,15,25,14],[0,4,1,2,3]);
+course( 8,12,  0,[21,25,24,26],   [2,1,3,4]);
+course(20, 8,-10,[17,19,12,21,15,12],[1,3,4,5,0,2]);
+course(28,10, -4,[23,14,12,21,26],[3,5,0,4,1]);
+course(38,10,-14,[18,24,16,20,18],[4,2,3,1,5]);
+const masonryTile={width:96,height:48,mortar:'#816D5A',blocks};
+
+return {masonryTile};
+};
 factories["network-building"]=function(){
+const {readWallFinishes}=use("auto-finishes");
 const {readSteppedWalls}=use("stepped-walls");
 const {readSteppedOpenings}=use("stepped-openings");
 const {readRoofNetwork}=use("roof-network");
@@ -3172,7 +3468,7 @@ function placeSupports(posts,planes){
   const {x,y,size}=post;
   const seats=[];
   for(const face of planes){
-   if(!coversStation(face.points,x,y))continue;
+   if(face.returnHost!=null||!coversStation(face.points,x,y))continue;
    const xs=face.points.map(p=>p.x),ys=face.points.map(p=>p.y);
    const l=Math.min(...xs),r=Math.max(...xs),b=Math.min(...ys),t=Math.max(...ys);
    const run={North:t-y,East:r-x,West:x-l,South:y-b}[face.side];
@@ -3203,15 +3499,17 @@ function buildNetworkProject(base,review,center,newId){
   return {id:newId(),wallId:id+':'+row.wallIndex,kind:row.kind,width:row.width,height:row.height,offset:row.offset,sill:row.sill};
  });
  const faces=planes.map((plane,i)=>({
-   id:newId(),name:(plane.independent?'Porch ':'Roof ')+(i+1)+' · '+plane.side+' · '+plane.pitch+'/12',
+   id:newId(),name:(plane.returnHost!=null?'Return ':plane.independent?'Porch ':'Roof ')+(i+1)+' · '+plane.side+' · '+plane.pitch+'/12',
    type:plane.independent?'Porch':'Main roof',pitch:plane.pitch,bearing:bearings[plane.side],eave:plane.eave,
-   points:plane.points.map(locate),edges:plane.edges,independent:plane.independent,
+   points:plane.points.map(locate),edges:plane.edges,independent:plane.returnHost!=null||plane.independent,
    ...(plane.posts?.length?{posts:plane.posts,postBasis:'bounds'}:{})
  }));
  const part={id,name:review.name,wallHeight:review.wallHeight,footprint:footprint.map(locate),stepped:true,
    roofFaceIds:faces.filter(face=>!face.independent).map(face=>face.id),
    planSource:{file:review.fileName,notes:review.notes,openings:openings.map((o,i)=>({id:o.id,detail:review.openings[i].source}))}};
- return parseProject({...base,origin,faces,version:PROJECT_VERSION,wallOpenings:openings,building:{kind:'multi-gable',parts:[part]}});
+ return parseProject({...base,origin,faces,version:PROJECT_VERSION,wallOpenings:openings,
+   wallFinishes:(review.finishes||[]).map(f=>({wallId:id+':'+f.wallIndex,material:'masonry',height:f.height})),
+   building:{kind:'multi-gable',parts:[part]}});
 }
 
 async function readNetworkDraft(doc,filename,step){
@@ -3255,22 +3553,25 @@ async function readNetworkDraft(doc,filename,step){
    review.openings.push(row);
   }catch{skipped.push(row.source);}
  }
+ step('Matching stone, brick and siding to the exterior elevations…');
+ const materials=await readWallFinishes(doc,buildNetworkProject(start,review,origin,()=>crypto.randomUUID()),positions.views);
+ review.finishes=materials.finishes;
  step('Validating roof heights, supports and panel geometry…');
  const pitches=unique(planes.map(p=>p.pitch)).sort((a,b)=>a-b).map(n=>n+'/12').join(', ');
  const gaps=walls.filter(w=>w.profile.needsReview);
  const warning=skipped.length?skipped.length+' openings did not fit. Check the references.':
    !placed.length?'No exterior openings confirmed. Check the wall schedules.':
-   'Check roof returns, porch heights and opening sizes before ordering.';
+   'Check returns, finishes, porch heights and opening sizes before ordering.';
  review.notes=unique([
    'Automatic draft · '+planes.length+' roof planes · '+walls.length+' walls · '+placed.length+' openings',
    warning,
    width+' × '+depth+' ft wall bounds · '+feet(levels.highest)+' highest ridge · '+supports+' posts · '+pitches,
-   ...roof.notes,...shell.notes,...describeRegistration(levels,shift,shell,roof,solution),
+   ...roof.notes,...materials.notes,...shell.notes,...describeRegistration(levels,shift,shell,roof,solution),
    ...(supports!==shell.posts.length?['Only '+supports+' supports could be assigned to roof planes.']:[]),
    ...(gaps.length?['Check roof transitions over '+gaps.map(w=>w.name.split(' / ').at(-1)).join(', ')+'. Walls follow the first roof above each segment. Check the gable infill separately.']:[]),
    ...positions.notes,...skipped.map(source=>'Opening omitted · '+source),
    'Draft defaults are 16-inch Versa-Span and Polar White Board and Batten siding. Verify coverage, color, gauge and any masonry areas.',
-   ...planes.map((p,i)=>'Roof '+(i+1)+' · '+p.side+' · '+p.pitch+'/12 · '+dec(p.eave)+' ft low edge')
+   ...planes.map((p,i)=>(p.returnHost!=null?'Return ':'Roof ')+(i+1)+' · '+p.side+' · '+p.pitch+'/12 · '+dec(p.eave)+' ft low edge')
  ]).slice(0,60);
  buildNetworkProject(start,review,origin,()=>crypto.randomUUID());
  return {ready:review,newProject:true,notes:review.notes,openings:review.openings,values:{width,depth,wallHeight:levels.wallHeight,roofType:review.roof}};
@@ -3746,7 +4047,8 @@ function section(kind,settings,rows,materials){
  const pan=selectedPan(profile,settings.width,settings.panStyle)?.label;
  const surfaces=rows.map(r=>{
   const groups=groupSurface(r,wall);
-  return {name:wall?r.name:r.face.name,id:wall?r.id:r.face.id,groups,qty:sum(groups),review:!!r.cutReview,...(r.infill?{infill:true}:{})};
+  return {name:wall?r.name:r.face.name,id:wall?r.id:r.face.id,groups,qty:sum(groups),review:!!r.cutReview,
+   ...(r.finish?{masonryArea:r.masonryArea,base:r.finish.height}:{}),...(r.infill?{infill:true}:{})};
  });
  return {kind,label:wall?'Walls':'Roof & canopies',name,pan,finish:wall?settings.colorName:materials.colorName,
   color:settings.color,gauge:wall?'':materials.gauge,settings,surfaces,qty:sum(surfaces)};
@@ -3766,7 +4068,7 @@ function cutListCsv(schedule){
  for(const s of [schedule.roof,schedule.wall]){
   for(const surface of s.surfaces)for(const g of surface.groups){
    const status=[g.oversize?'EXCEEDS MAX LENGTH':'',g.review?'REVIEW WALL GEOMETRY':'','FIELD VERIFY'].filter(Boolean).join(' / ');
-   const basis=surface.infill?'Gable infill. Verify top and lower roof slope cuts.':s.kind==='wall'?'Full-height blank. See wall cut sheets for top cuts and openings.':'Sloped roof blank.';
+   const basis=surface.base?'Siding begins '+surface.base+' ft above floor at masonry. Measure opening cuts from there.':surface.infill?'Gable infill. Verify top and lower roof slope cuts.':s.kind==='wall'?'Full-height blank. See wall cut sheets for top cuts and openings.':'Sloped roof blank.';
    rows.push([csvCell(surface.name),s.settings.width,(g.inches/12).toFixed(4),g.qty,csvCell(status),csvCell(s.label),
     csvCell(s.name),csvCell(s.gauge),csvCell(s.pan),csvCell(s.finish),g.inches,csvCell(g.numbers),g.withOpenings,
     s.settings.allowance,s.settings.maxLength,csvCell(basis+' '+(schedule.matched?'Lengths matched within 1 inch per surface.':'Rounded up to whole inches.'))].join(','));
@@ -3795,23 +4097,25 @@ function cutTable(s,surface){
 function showPanelCutList({state,schedule,showDialog,exportCuts}){
  const {roof,wall,total,layout}=schedule;
  const dialog=document.getElementById('dialog');
- if(!total){showDialog('Panel cut list','<p>Add a roof or wall to calculate cuts.</p>');return;}
+ if(!total&&!layout.masonryArea){showDialog('Panel cut list','<p>Add a roof or wall to calculate cuts.</p>');return;}
  const walls=wall.surfaces.map((w,i)=>{
-  if(!w.qty)return '';
+  if(!w.qty&&!w.masonryArea)return '';
+  const finish=w.masonryArea?'<p class="cl-spec">Masonry '+(w.base?'up to '+w.base+' ft':'to roofline')+' · '+w.masonryArea.toFixed(1)+' ft² excluded from siding</p>':'';
   return '<section class="cl-wall" data-wall="'+i+'"><div class="cl-wall-head"><h4>'+escapeText(w.name)+
-   ' <span>· '+w.qty+' panels</span></h4><button data-sheets="'+i+'" aria-label="Cut sheets for '+escapeText(w.name)+'">Cut sheets</button></div>'+
-   cutTable(wall,w)+'</section>';
+   ' <span>· '+w.qty+' panels</span></h4><button data-sheets="'+i+'" aria-label="Cut sheets for '+escapeText(w.name)+'">'+(w.qty?'Cut sheets':'View finish')+'</button></div>'+
+   finish+(w.qty?cutTable(wall,w):'')+'</section>';
  }).join('');
  const warning=wall.surfaces.filter(w=>w.review).map(w=>'<p class="cl-warn">Review the openings and top profile for '+escapeText(w.name)+'.</p>').join('');
- const filters=[['all','All',total],['roof','Roof',roof.qty],['wall','Walls',wall.qty]].filter(f=>f[2]>0);
- const wallPicker=wall.qty?'<label class="cl-pick">Wall<select id="clWall"><option value="">All walls</option>'+
-   wall.surfaces.map((w,i)=>w.qty?'<option value="'+i+'">'+escapeText(w.name)+' ('+w.qty+')</option>':'').join('')+'</select></label>':'';
+ const filters=[['all','All',total],['roof','Roof',roof.qty],['wall','Walls',wall.qty]].filter(f=>f[2]>0||!!layout.masonryArea&&f[0]!=='roof');
+ const wallPicker=wall.qty||layout.masonryArea?'<label class="cl-pick">Wall<select id="clWall"><option value="">All walls</option>'+
+   wall.surfaces.map((w,i)=>w.qty||w.masonryArea?'<option value="'+i+'">'+escapeText(w.name)+' ('+w.qty+')</option>':'').join('')+'</select></label>':'';
  const markup='<div id="panelSchedule"><div class="cl-bar"><div class="cl-filters" role="group" aria-label="Panel sections">'+
   filters.map(([key,label,qty])=>'<button data-section="'+key+'" aria-pressed="'+(key==='all')+'">'+label+' <b>'+qty+'</b></button>').join('')+
   '</div><button class="cl-export">Export all CSV</button></div>'+
   (roof.qty?'<section class="cl-roof">'+tableHead(roof)+cutTable(roof)+'</section>':'')+
-  (wall.qty?'<section class="cl-walls">'+tableHead(wall)+
-   '<p>Order full-height blanks. Use the cut sheets for sloped tops, door and window cuts.</p>'+warning+wallPicker+walls+'</section>':'')+
+  (wall.qty||layout.masonryArea?'<section class="cl-walls">'+tableHead(wall)+
+   (layout.masonryArea?'<p class="cl-spec">'+layout.area.toFixed(1)+' ft² net siding · '+layout.masonryArea.toFixed(1)+' ft² masonry excluded</p>':'')+
+   '<p>Blanks start at the floor or top of masonry. Check sloped tops, doors and windows on the cut sheets.</p>'+warning+wallPicker+walls+'</section>':'')+
   '<p class="cl-note">'+(schedule.matched?'Lengths within 1″ may share an order size on the same plane or wall. ':'Lengths round up to whole inches. ')+
   'Verify all dimensions and allowances before ordering. No offcut reuse or engineered laps included.</p></div>';
  function render(filter='all',wallIndex='',position=0,returnTo){
@@ -3833,6 +4137,7 @@ function showPanelCutList({state,schedule,showDialog,exportCuts}){
   }
   for(const button of buttons)button.onclick=()=>{applyWall('');applySection(button.dataset.section)};
   if(picker)picker.onchange=()=>{applySection('wall');applyWall(picker.value)};
+  root.querySelector('.cl-export').hidden=!total;
   root.querySelector('.cl-export').onclick=()=>exportCuts(schedule);
   for(const button of root.querySelectorAll('[data-sheets]'))button.onclick=()=>{
    const index=button.dataset.sheets,wallId=wall.surfaces[index].id,scroll=dialog.scrollTop,chosen=picker.value;
@@ -4163,7 +4468,9 @@ function buildPlanProject(current, review, center, newId = () => crypto.randomUU
   const overhang=dimension(layout?.overhang??0,0,20,'roof overhang (ft)');
   const roofWidth=width+2*overhang,roofDepth=depth+2*overhang;
   const lowEave=dimension(height-overhang*pitch/12,0,200,'projected eave height (ft)');
-  const faceCount = (roofType === 'gable' ? 2 : roofType==='hip' ? 4 : 1) + (layout?.canopies.length || 0);
+  const returns=review.returns||[];
+  if(!Array.isArray(returns)||returns.length>4||returns.length&&roofType!=='gable')throw Error('Check the gable returns.');
+  const faceCount = returns.length+(roofType === 'gable' ? 2 : roofType==='hip' ? 4 : 1) + (layout?.canopies.length || 0);
   const name = String(review.name || '').trim() || 'Imported building';
   if (name.length > 46 || /[\u0000-\u001f]/.test(name)) throw Error('Use a building name of up to 46 printable characters.');
 
@@ -4268,7 +4575,18 @@ function buildPlanProject(current, review, center, newId = () => crypto.randomUU
     });
   }
   if(layout)addLowerRoofs({layout,width,depth,putRoof});
+  for(const [i,f] of returns.entries()){
+    const side=sides.indexOf(f.side);
+    if(side<0||f.points?.length!==4)throw Error('Check the gable return direction and corners.');
+    candidate.faces.push({id:newId(),name:'Return '+(i+1)+' · '+f.side+' · '+pitch+'/12',type:'Main roof',
+      pitch,bearing:(180-side*90+360)%360,eave:lowEave,independent:true,edges:f.edges,
+      points:f.points.map(p=>toGeo({x:p.x*FT,y:p.y*FT}))});
+  }
   part.roofFaceIds = candidate.faces.slice(faceStart).filter(face => !face.independent).map(face => face.id);
+  for(const f of review.finishes||[]){
+    if(!Number.isInteger(f.wallIndex)||!sides[f.wallIndex])throw Error('Check the wall finish location.');
+    (candidate.wallFinishes||=[]).push({wallId:partId+':'+f.wallIndex,material:'masonry',height:f.height});
+  }
   candidate.wallOpenings ||= [];
   for (const [index, row] of review.openings.entries()) {
     const wallIndex = sides.indexOf(row?.side);
@@ -4549,7 +4867,7 @@ function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,onOpenEx
   roofDetails.append(el('summary','Roof dimensions and heights'),roofList);
   layoutBox.append(layoutLabel,roofDetails);
   review.append(layoutBox);
-  let shedLayout=null;
+  let shedLayout=null,finishes=[],returnSource=null;
   const destination=field(review,'Project destination','text',[
     ['append','Add at the current map center'],['new','Start a new project (Undo restores the current project)']
   ]);
@@ -4587,7 +4905,7 @@ function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,onOpenEx
     releaseSource();activeFile=null;savedExample=null;openExample.hidden=true;rows=[];notes=[];rowsArea.replaceChildren();evidenceList.replaceChildren();pagePicker.replaceChildren();
     file.parentElement.hidden=false;changeFile.hidden=true;
     modelInfo.hidden=true;body.classList.remove('pi-report');calibrate.hidden=false;
-    shedLayout=null;layoutBox.hidden=true;includeLayout.checked=false;
+    shedLayout=null;finishes=[];returnSource=null;layoutBox.hidden=true;includeLayout.checked=false;
     roofDetails.open=false;roofList.replaceChildren();openingsBox.open=true;
     for(const input of Object.values(inputs)) {input.disabled=false;input.value='';input.title='';input.classList.remove('pi-missing');}
     sideField.value='';spanField.value='';heightField.value='';pageNumber=1;reviewReady=false;matched=false;
@@ -4622,6 +4940,8 @@ function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,onOpenEx
   }
   includeLayout.addEventListener('change',syncLayout);
   function populate(result,filename) {
+    finishes=result.ready?.finishes||[];
+    returnSource=result.ready?.returns?.length?result.ready:null;
     destination.value=result.newProject?'new':'append';
     rows=[];rowsArea.replaceChildren();
     const values=result.values||result;
@@ -4871,7 +5191,7 @@ function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,onOpenEx
     formError.textContent='';
     try{
       if(!reviewed.checked)throw Error('Check the dimensions and openings, then select the review checkbox.');
-      const result={newProject:destination.value==='new',fileName:activeFile.name,notes:[...notes],openings:[]};
+      const result={newProject:destination.value==='new',fileName:activeFile.name,notes:[...notes],openings:[],finishes};
       if(shedLayout && includeLayout.checked) {
         result.shedLayout={overhang:shedLayout.overhang,canopies:shedLayout.canopies};
       }
@@ -4892,6 +5212,15 @@ function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,onOpenEx
       }
       if(shedLayout && !includeLayout.checked) {
         result.notes=['The simple footprint was selected. Check dimensions and opening positions against the drawing.'];
+      }
+      if(returnSource){
+        if(['roof','width','depth','ridge'].every(k=>result[k]===returnSource[k])){
+          result.returns=returnSource.returns;
+          result.roofLayout=returnSource.roofLayout;
+        }else{
+          result.notes=result.notes.filter(s=>!s.includes(' · Return '));
+          result.notes.unshift('The roof dimensions changed. Recheck the original gable returns. They were omitted.');
+        }
       }
       onBuild(result);
       dialog.close('built');
@@ -5552,6 +5881,7 @@ function modelSnapshot(source) {
     ...o,id:'opening-'+(i+1),wallId:wallIds.get(o.wallId)
   }));
 
+  const wallFinishes=(p.wallFinishes||[]).map(f=>({...f,wallId:wallIds.get(f.wallId)}));
   const {settings,wallPanels,trim,materials} = p;
   for (const option of [settings,wallPanels,trim]) {
     if (typeof option.color !== 'string') throw Error('Invalid color in embedded model.');
@@ -5563,7 +5893,7 @@ function modelSnapshot(source) {
   // Start from an allowlist. Omit customer records, planSource, panelOverrides,
   // dates, prices, notes, map state, camera and all previous selection keys.
   const clean = snapshotProject({
-    origin,faces,outlines,building,walls,wallOpenings,settings,wallPanels,trim,materials,
+    origin,faces,outlines,building,walls,wallOpenings,wallFinishes,settings,wallPanels,trim,materials,
     quote:{projectName:label(p.quote.projectName,'Roof project')}
   },{step:5,view:'three',showPanels:true,selectedFaceId:faces[0]?.id||null});
   return parseProject(clean);
@@ -5584,7 +5914,7 @@ function readPortableModel(raw) {
     checkSize(raw);
     raw = JSON.parse(raw);
   } else if (raw && typeof raw==='object') checkSize(JSON.stringify(raw));
-  if (![11,PROJECT_VERSION].includes(raw?.version)) throw Error('Unsupported embedded model version.');
+  if (![11,12,PROJECT_VERSION].includes(raw?.version)) throw Error('Unsupported embedded model version.');
   // Reapply the same allowlist even if a third party supplied the attachment.
   return portableModel(raw);
 }
@@ -5625,7 +5955,7 @@ const {wallPanelDefaults}=use("wall-panels");
 const {getWalls,validateOpening}=use("walls");
 const {trimDefaults,readTrimSettings}=use("roof-trim");
 
-const PROJECT_VERSION=12;
+const PROJECT_VERSION=13;
 const EDGE_TYPES=['Unlabeled','Ridge','Hip','Valley','Rake','Eave','Flashing'];
 const REPORT_EDGE_TYPES=['Ridge','Hip','Valley','Rake','Eave'];
 const FACE_TYPES=['Main roof','Dormer','Porch','Garage'];
@@ -5634,7 +5964,7 @@ const finite=(value,min,max,name)=>{const number=Number(value);if(!Number.isFini
 const id=(value,prefix,index,used)=>{let next=cleanText(value,100);if(!next||used.has(next))next=`${prefix}-${index+1}-${Math.random().toString(36).slice(2,10)}`;used.add(next);return next};
 
 function createProjectState(){
- return {version:PROJECT_VERSION,trim:{...trimDefaults},address:'',origin:{lat:44.9385,lng:-123.0303},outlines:[],faces:[],building:null,walls:[],wallOpenings:[],settings:{groupPanelLengths:true,width:16,maxLength:32,allowance:0,color:'#477785',autoSnap:true,snapTolerance:6,gridSnap:true},materials:{panelType:'Standing seam',gauge:'26 ga',colorName:'Slate blue'},customer:{name:'',company:'',phone:'',email:''},quote:{projectName:'',number:'',date:new Date().toISOString().slice(0,10),validUntil:'',taxRate:0,materialPricePerSqFt:0,trimPrices:{Ridge:0,Hip:0,Valley:0,Rake:0,Eave:0},accessories:[],notes:''},panelOverrides:[],ui:{step:1,view:'map',showPanels:false,selectedFaceId:null,selectedOutlineId:null,selectedEdge:null,map:null,camera:null}};
+ return {version:PROJECT_VERSION,trim:{...trimDefaults},address:'',origin:{lat:44.9385,lng:-123.0303},outlines:[],faces:[],building:null,walls:[],wallOpenings:[],wallFinishes:[],settings:{groupPanelLengths:true,width:16,maxLength:32,allowance:0,color:'#477785',autoSnap:true,snapTolerance:6,gridSnap:true},materials:{panelType:'Standing seam',gauge:'26 ga',colorName:'Slate blue'},customer:{name:'',company:'',phone:'',email:''},quote:{projectName:'',number:'',date:new Date().toISOString().slice(0,10),validUntil:'',taxRate:0,materialPricePerSqFt:0,trimPrices:{Ridge:0,Hip:0,Valley:0,Rake:0,Eave:0},accessories:[],notes:''},panelOverrides:[],ui:{step:1,view:'map',showPanels:false,selectedFaceId:null,selectedOutlineId:null,selectedEdge:null,map:null,camera:null}};
 }
 
 function snapshotProject(state,ui={}){
@@ -5644,9 +5974,37 @@ function snapshotProject(state,ui={}){
  return copy;
 }
 
+// Only a single full wall or horizontal band is supported per exterior
+// wall. Heights are feet from the floor, clipped at the current roof.
+function readWallFinishes(raw,allWalls){
+ if(raw.version<13||raw.wallFinishes===undefined)return [];
+ const finishes=raw.wallFinishes;
+ if(!Array.isArray(finishes)||finishes.length>allWalls.length)throw Error('Invalid wall finishes. Use one finish per wall.');
+ if(!finishes.length)return [];
+ const counts=new Map(),seen=new Set();
+ for(const wall of allWalls)counts.set(wall.id,(counts.get(wall.id)||0)+1);
+ // Older standalone walls can have duplicate IDs that the reader repairs.
+ // A finish referring to such an ID cannot be unambiguously assigned.
+ const originalIds=new Set();
+ for(const wall of raw.walls||[]){
+  const key=cleanText(wall.id,100);
+  if(originalIds.has(key))counts.set(key,2);
+  originalIds.add(key);
+ }
+ return Array.from(finishes,entry=>{
+  if(entry?.material!=='masonry')throw Error('Invalid wall finish material');
+  const {wallId,material,height}=entry;
+  if(!counts.has(wallId))throw Error('Wall finish references a missing wall');
+  if(seen.has(wallId)||counts.get(wallId)!==1)throw Error('Duplicate wall finish or ambiguous wall identifier');
+  seen.add(wallId);
+  if(height!==null&&(!Number.isFinite(height)||height<=0||height>200))throw Error('Invalid masonry height. Enter a positive height up to 200 ft or choose the full wall.');
+  return {wallId,material,height};
+ });
+}
+
 function parseProject(input){
  const raw=typeof input==='string'?JSON.parse(input):structuredClone(input);
- if(!raw||![2,3,4,5,6,7,8,9,10,11,12].includes(raw.version)||!Array.isArray(raw.faces))throw Error('Unsupported or missing project-file version');
+ if(!raw||![2,3,4,5,6,7,8,9,10,11,12,13].includes(raw.version)||!Array.isArray(raw.faces))throw Error('Unsupported or missing project-file version');
  if(raw.faces.length>100)throw Error('Project has too many roof planes');
  const origin={lat:finite(raw.origin?.lat,-85,85,'project latitude'),lng:finite(raw.origin?.lng,-180,180,'project longitude')};
  const validatePoints=(points,label)=>{
@@ -5743,6 +6101,7 @@ function parseProject(input){
  const wallIds=new Set(),walls=(raw.walls||[]).map((wall,i)=>({id:id(wall.id,'wall',i,wallIds),name:cleanText(wall.name,80)||'Wall',height:finite(wall.height,1,200,'wall height'),a:point(wall.a),b:point(wall.b)}));
  if(raw.wallOpenings!==undefined&&(!Array.isArray(raw.wallOpenings)||raw.wallOpenings.length>200))throw Error('Invalid wall openings');
  const wallOpenings=[],allWalls=getWalls({building,walls,origin,faces});
+ const wallFinishes=readWallFinishes(raw,allWalls);
  for(const wall of allWalls.filter(w=>walls.some(x=>x.id===w.id)))if(wall.widthFeet<.99||wall.widthFeet>500.01)throw Error('Invalid standalone wall length');
  for(const o of raw.wallOpenings||[]){
   const wall=allWalls.find(w=>w.id===o.wallId);
@@ -5770,7 +6129,7 @@ function parseProject(input){
   if(pan)wallPanels.panStyle=pan.id;
  }
  if(sourceWall.colorName)wallPanels.colorName=cleanText(sourceWall.colorName,60);
- return {trim,walls,wallOpenings,wallPanels,version:PROJECT_VERSION,address:cleanText(raw.address,300),origin,outlines,faces,building,settings:cleanSettings,materials,customer,quote,panelOverrides:Array.isArray(raw.panelOverrides)?structuredClone(raw.panelOverrides.slice(0,500)):[],ui};
+ return {trim,walls,wallOpenings,wallFinishes,wallPanels,version:PROJECT_VERSION,address:cleanText(raw.address,300),origin,outlines,faces,building,settings:cleanSettings,materials,customer,quote,panelOverrides:Array.isArray(raw.panelOverrides)?structuredClone(raw.panelOverrides.slice(0,500)):[],ui};
 }
 
 return {PROJECT_VERSION,EDGE_TYPES,REPORT_EDGE_TYPES,createProjectState,snapshotProject,parseProject};
@@ -5849,13 +6208,13 @@ function wallMaterials(state){
   const lengths=new Map();
   for(const panel of wall.panels)lengths.set(panel.length,(lengths.get(panel.length)||0)+1);
   const cuts=Array.from(lengths).sort((a,b)=>a[0]-b[0]).map(([length,count])=>count+' × '+feet(length)).join(', ');
-  return '<tr><td>'+escape(wall.name)+'</td><td>'+wall.count+'</td><td>'+escape(cuts||'—')+'</td><td>'+
+  return '<tr><td>'+escape(wall.name)+(wall.masonryArea?' · '+number(wall.masonryArea)+' ft² masonry excluded':'')+'</td><td>'+wall.count+'</td><td>'+escape(cuts||'—')+'</td><td>'+
    (wall.cutReview?'Review wall geometry':wall.panels.some(p=>p.oversize)?'Over maximum length':'Field verify')+'</td></tr>';
  }).join('');
  const profile=getPanelProfile(layout.settings.profileId,'wall');
  const spec=profile?'<p>'+escape(materialName(profile,layout.settings,profile.name))+' · '+escape(layout.settings.colorName||'Custom color')+'</p>':'';
  return '<section><h2>Wall panel quantities</h2>'+spec+'<p>'+layout.count+' panels · '+escape(layout.settings.width)+'″ effective coverage · '+
-  number(layout.area)+' ft² net siding · '+number(layout.orderArea)+' ft² ordered blanks. Wall panel pricing is separate.</p>'+
+  number(layout.area)+' ft² net siding · '+(layout.masonryArea?number(layout.masonryArea)+' ft² masonry excluded · ':'')+number(layout.orderArea)+' ft² ordered blanks. Wall panel pricing is separate.</p>'+
   '<table><thead><tr><th>Wall</th><th>Qty</th><th>Quantity × order length</th><th>Check</th></tr></thead><tbody>'+rows+'</tbody></table></section>';
 }
 
@@ -6198,6 +6557,120 @@ function edgeType(plane,i,planes) {
   return ridge?'Ridge':'Flashing';
 }
 
+// An eave return wraps a gable corner, underneath its rake. Its outer
+// edge and the rake can coincide in plan at very different heights.
+// Use the eave endpoint and its miter, never the apparent shared rake,
+// as evidence for the new pitch and low elevation. All distances in ft.
+function rakeCorners(planes){
+  const corners=[];
+  planes.forEach(({points,edges,side,pitch},host)=>{
+    if(!edges.includes('Ridge'))return;
+    const [dx,dy]=direction[side];
+    const station=p=>dx*p.x+dy*p.y;
+    const low=Math.max(...points.map(station));
+    for(const [i,corner] of points.entries()){
+      const j=(i+points.length-1)%points.length,k=(i+1)%points.length;
+      if(Math.abs(station(corner)-low)>1e-6)continue;
+      const forward=edges[i]==='Eave' && edges[j]==='Rake';
+      if(!forward && !(edges[i]==='Rake' && edges[j]==='Eave'))continue;
+      const eave=points[forward?k:j],rake=points[forward?j:k];
+      const ex=dx?0:Math.sign(eave.x-corner.x),ey=dy?0:Math.sign(eave.y-corner.y);
+      const run=low-station(rake),span=Math.hypot(eave.x-corner.x,eave.y-corner.y);
+      // u goes up the tagged rake, v goes along its eave. A return
+      // drains away from the eave segment, perpendicular to its host.
+      const u=p=>low-station(p),v=p=>ex*(p.x-corner.x)+ey*(p.y-corner.y);
+      const at=(s,t)=>({x:corner.x-dx*s+ex*t,y:corner.y-dy*s+ey*t});
+      const out=ex?(ex>0?'West':'East'):(ey>0?'South':'North');
+      corners.push({corner,host,pitch,run,span,u,v,at,out});
+    }
+  });
+  return corners;
+}
+
+function matchReturn(points,{corner,host,pitch,run,span,u,v,at,out}){
+  const tol=1/24; // same half-inch drafting tolerance as tagged corners
+  const i=points.findIndex(p=>Math.hypot(p.x-corner.x,p.y-corner.y)<=tol);
+  if(i<0)return null;
+  const start=points[i],end=points[(i+2)%4];
+  let tip=points[(i+1)%4],miter=points[(i+3)%4];
+  if(Math.abs(v(tip)-v(start))>tol)[tip,miter]=[miter,tip];
+  const width=u(tip)-u(start),depth=v(miter)-v(start);
+  if(depth<.25 || depth>4 || depth>span+tol || width<2*depth || width>2*run+tol ||
+    Math.abs(v(tip)-v(start))>tol || Math.abs(v(end)-v(miter))>tol)return null;
+  // A 45° diagonal implies equal pitch. A plain rectangle could just as
+  // easily be a gutter, skylight or detail box. Do not infer its slope.
+  const tolerance=Math.min(tol,depth*.06),delta=u(end)-u(tip);
+  if(Math.abs(u(miter)-u(start)-depth)>tolerance ||
+    (Math.abs(delta)>tol && Math.abs(Math.abs(delta)-depth)>tolerance))return null;
+  const back=width+(Math.abs(delta)<=tol?0:Math.sign(delta)*depth);
+  if(back-depth<depth)return null;
+  const ring=simplify([at(0,0),at(width,0),at(back,depth),at(depth,depth)]);
+  return {points:ring,side:out,pitch,returnHost:host,depth};
+}
+
+function addReturns(planes,extras,scale,left,bottom){
+  const corners=rakeCorners(planes),found=[];
+  // Never let an extra detail layer overwhelm the original tagged draft.
+  if(!corners.length || extras.length>128)return [];
+  for(const ring of extras){
+    const points=simplify(ring.map(p=>({x:(p.x-left)/scale,y:(bottom-p.y)/scale})));
+    if(points.length!==4 || !validPolygon(points.map(p=>({x:p.x*FT,y:p.y*FT}))))continue;
+    const choices=corners.map(c=>matchReturn(points,c)).filter(Boolean);
+    if(choices.length===1)found.push(choices[0]);
+  }
+  // Ignore competing outlines at a corner, including a copy of a
+  // marked plane. Never duplicate an estimate for an overprinted contour.
+  const all=planes.concat(found);
+  const accepted=found.filter(f=>!all.some(other=>other!==f && other.side===f.side &&
+    f.points.some(p=>other.points.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<1/24))));
+  if(planes.length+accepted.length>64 ||
+     planes.reduce((n,p)=>n+p.points.length,0)+4*accepted.length>900)return [];
+  for(const f of accepted){
+    // Its upper edge dies into the wall, not into an apparent ridge.
+    f.edges=f.points.map((_,i)=>edgeType(f,i,[]));
+    planes.push(f);
+  }
+  return accepted;
+}
+
+// A single rectangular gable can be drawn as one boundary plus a
+// centerline. Use that confirmed ridge as the two hosts, even when the
+// exporter did not close each half separately. Coordinates are roof-local.
+function gableReturns(paths,box,scale,ridge){
+  const {l,r,t,b}=box,index=indexPaths(paths);
+  if(!index||!['NS','EW'].includes(ridge))return [];
+  const w=(r-l)/scale,d=(b-t)/scale;
+  const sides=ridge==='NS'?['West','East']:['South','North'];
+  const planes=sides.map((side,i)=>{
+    const x=ridge==='NS'?i*w/2:0,y=ridge==='EW'?i*d/2:0;
+    const a=x+(ridge==='NS'?w/2:w),z=y+(ridge==='EW'?d/2:d);
+    return {side,points:[{x,y},{x:a,y},{x:a,y:z},{x,y:z}]};
+  });
+  for(const p of planes)p.edges=p.points.map((_,i)=>edgeType(p,i,planes));
+  const corners=[{x:l,y:t},{x:r,y:t},{x:r,y:b},{x:l,y:b}];
+  const near=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)<scale/24;
+  const borders=[...index.layers.values()].filter(edges=>corners.every((a,i)=>{
+    const z=corners[(i+1)%4];
+    return edges.some(({p,q})=>near(a,p)&&near(z,q)||near(z,p)&&near(a,q));
+  }));
+  if(borders.length!==1)return [];
+  const [edges]=borders,extras=[];
+  for(let i=0;i<edges.length;i++){
+    if(!corners.some(c=>near(c,edges[i].p)||near(c,edges[i].q)))continue;
+    // The first edge of a closed loop need not touch a gable corner.
+    for(let j=Math.max(i-3,0);j<=i;j++){
+      const walk=trace(edges,j,false)||trace(edges,j,true);
+      if(!walk||walk.ring.length!==4||walk.next<=i)continue;
+      extras.push(walk.ring);
+      if(extras.length>128)return [];
+      i=walk.next-1;break;
+    }
+  }
+  return addReturns(planes,extras,scale,l,b).map(({side,points,depth,edges})=>({
+    side,depth,edges,points:points.map(p=>({x:p.x-w/2,y:p.y-d/2}))
+  }));
+}
+
 function assemble({matched,unmarked},scale,number){
   const all=matched.flatMap(m=>m.ring);
   if(all.length>2500)return null;
@@ -6212,9 +6685,19 @@ function assemble({matched,unmarked},scale,number){
   }
   if(!splitShared(planes) || planes.some(face=>!validPolygon(face.points.map(p=>({x:p.x*FT,y:p.y*FT})))))return null;
   for(const p of planes)p.edges=p.points.map((_,i)=>edgeType(p,i,planes));
-  const extras=unmarked.filter(ring=>ring.every(p=>p.x>=left && p.x<=right && p.y>=top && p.y<=bottom));
-  const notes=['Roof plan page '+number+' shows '+planes.length+' sloped faces. Check the scaled outlines, edge types, height changes and overlaps.'];
-  if(extras.length)notes.push('Excluded '+extras.length+' additional closed outlines without confirmed slope arrows. Check small returns and flashing.');
+  const tol=scale/24;
+  const extras=unmarked.filter(ring=>ring.every(p=>p.x>=left-tol && p.x<=right+tol && p.y>=top-tol && p.y<=bottom+tol));
+  const notes=['Roof plan page '+number+' shows '+planes.length+' marked slopes. Check the scaled outlines, edge types, height changes and overlaps.'];
+  const returns=addReturns(planes,extras,scale,left,bottom);
+  for(const [i,f] of returns.slice(0,8).entries()){
+    const depth=Number((f.depth*12).toFixed(1));
+    notes.push('Return '+(matched.length+i+1)+' · '+f.side+' · '+depth+' in run. Estimated '+f.pitch+
+      '/12 and low edge from roof '+(f.returnHost+1)+' at a mitered corner. '+
+      (depth<=6?'Check whether this narrow strip needs flashing instead of panels.':'Verify the slope and exposed width.'));
+  }
+  if(returns.length>8)notes.push('Check all '+returns.length+' inferred eave returns for slope and exposure.');
+  const omitted=extras.length-returns.length;
+  if(omitted)notes.push('Excluded '+omitted+' additional closed outline'+(omitted===1?'':'s')+' without confirmed slope arrows. Check small returns and flashing.');
   return {planes,notes,bounds:{left,bottom,scale,number}};
 }
 
@@ -6249,7 +6732,7 @@ async function readRoofNetwork(doc) {
 }
 
 
-return {readRoofNetwork};
+return {gableReturns,readRoofNetwork};
 };
 factories["roof-registration"]=function(){
 const {dimensionFeet}=use("plan-recognition");
@@ -6398,6 +6881,9 @@ function solveElevations(planes,levels){
     planes.reduce((n,p)=>n+p.points.length,0)>900)return null;
  const surfaces=planes.map(surface),joints=[];
  for(let i=0;i<planes.length;i++)for(let j=0;j<i;j++){
+  // A return under a rake shares the host's low corner only. Joining
+  // other apparent overlaps in plan would impose a false elevation.
+  if(planes[i].returnHost!=null||planes[j].returnHost!=null)continue;
   const a=planes[i].points,b=planes[j].points,s=surfaces[i],t=surfaces[j];
   for(let u=0;u<a.length;u++)for(let v=0;v<b.length;v++){
    const shared=commonEdge(a[u],next(a,u),b[v],next(b,v));
@@ -6425,7 +6911,12 @@ function solveElevations(planes,levels){
  }
  const lower=[];
  for(const [i,face] of planes.entries()){
-  if(eaves[i]==null){
+  if(face.returnHost!=null){
+   const host=face.returnHost;
+   if(!Number.isInteger(host)||host<0||host>=i||planes[host].returnHost!=null||
+      planes[host].pitch!==face.pitch||lower.includes(host))return null;
+   eaves[i]=eaves[host];
+  }else if(eaves[i]==null){
    if(levels.lower==null||face.pitch>=planes[anchor].pitch||ridges.some(r=>r.i===i||r.j===i))return null;
    eaves[i]=levels.lower;lower.push(i);
   }
@@ -6434,7 +6925,7 @@ function solveElevations(planes,levels){
  if(joints.some(({i,j,delta})=>!close(eaves[i]+delta,eaves[j],.12)))return null;
  const peaks=distinct(ridges.map(r=>eaves[r.i]+surfaces[r.i].peak));
  if(levels.ridges.length&&!levels.ridges.every(z=>peaks.some(h=>close(h,z,.25))||
-    planes.some((p,i)=>!lower.includes(i)&&close(z,eaves[i]+surfaces[i].peak,.25))))return null;
+    planes.some((p,i)=>p.returnHost==null&&!lower.includes(i)&&close(z,eaves[i]+surfaces[i].peak,.25))))return null;
  return {eaves,lower,peaks,mainPitch:planes[anchor].pitch};
 }
 function describeRegistration(levels,shift,shell,roof,solution){
@@ -6653,13 +7144,16 @@ const {panelSection,roofPanelSurface,wallPanelSurface,triangulatePanelFace}=use(
 const {FT,planeData,project}=use("geometry");
 const {wallPanelLayout}=use("wall-panels");
 const {wallPoint,wallPanelSeams,wallCellCorners,openingCorners}=use("walls");
+const {masonryTile}=use("masonry-pattern");
 const {porchPostSides}=use("porch-posts");
 const {roofTrimLayout}=use("roof-trim");
 
+let viewerCount=0;
 // Compatibility preview for browsers where WebGL is disabled. It deliberately
 // uses the same geographic plane data as the WebGL renderer, but is an SVG
 // inspection view rather than a photorealistic renderer.
 function createViewer(host){
+ const tileId='masonry-'+(++viewerCount);
  const homeAngle=Math.PI+.58,homeTilt=.46;
  let state,summary,showPanels,drag,down,moved=false,focusMode=false,anchor=null,view={target:{x:0,y:0,z:0},radius:40,theta:homeAngle,phi:.9,zoom:1,tilt:homeTilt};
  const projected=(x,y,z)=>{const c=Math.cos(view.theta),s=Math.sin(view.theta),rx=z*s-x*c,depth=x*s+z*c;return {x:rx,y:-depth*view.tilt-y,depth}};
@@ -6696,7 +7190,16 @@ function createViewer(host){
   return cached;
  }
  function update(nextState,nextSummary,nextPanels,reset=false){cached=null;state=nextState;summary=nextSummary;showPanels=nextPanels;redraw(reset);}
- function redraw(reset=false){if(reset){view.zoom=1;anchor=null;}const width=host.clientWidth||900,height=host.clientHeight||560;
+ function redraw(reset=false){
+  if(reset){
+   view.zoom=1;anchor=null;
+   // Match the WebGL starting side for stepped exteriors. This keeps the
+   // front cladding visible past the projecting porch in the SVG preview.
+   if(state.building?.parts?.some(p=>p.stepped&&p.planSource)){
+    view.theta=Math.PI-.48;view.tilt=.35;
+   }
+  }
+  const width=host.clientWidth||900,height=host.clientHeight||560;
   const frameWidth=width*.84,frameHeight=height*.73;
   const svg=make('svg',{viewBox:'0 0 '+width+' '+height,preserveAspectRatio:'xMidYMid meet',role:'img','aria-label':'Compatibility 3D roof preview'}),all=[];
   const model=geometry(),faces=model.faces;
@@ -6764,6 +7267,27 @@ function createViewer(host){
    }
   }
   const wallLayout=model.walls;
+  let tileDefs,wallNumber=0;
+  function masonryFill(row){
+   // Project wall-local inches through the same camera as the wall cells.
+   // A flat tint avoids aliasing for tiny and edge-on walls.
+   const a=point(row.a.x,0,-row.a.y),b=point(row.b.x,0,-row.b.y);
+   const u=scale/(row.widthFeet*12),dx=(b[0]-a[0])*u,dy=(b[1]-a[1])*u;
+   const dz=scale*FT/12;
+   if(Math.abs(dx)<.13||dz<.22)return '#C2AB8D';
+   if(!tileDefs){
+    tileDefs=make('defs');svg.append(tileDefs);
+    const {width,height,blocks,mortar}=masonryTile;
+    const tile=make('pattern',{id:tileId,patternUnits:'userSpaceOnUse',width,height});
+    tile.append(make('rect',{width,height,fill:mortar}));
+    for(const {x,y,w,h,color} of blocks)tile.append(make('rect',{x,y,width:w,height:h,fill:color}));
+    tileDefs.append(tile);
+   }
+   const id=tileId+'-'+(++wallNumber);
+   const matrix=[dx,dy,0,dz,a[0]*scale+tx,a[1]*scale+ty].join(' ');
+   tileDefs.append(make('pattern',{id,href:'#'+tileId,patternTransform:'matrix('+matrix+')'}));
+   return 'url(#'+id+')';
+  }
   const upperRoofs=new Set();
   if (faces.some(({row})=>row.face.independent)) {
    for (const part of state.building?.parts||[]) {
@@ -6771,15 +7295,21 @@ function createViewer(host){
    }
   }
   for(const row of wallLayout.rows){
-   const heightFeet=row.cells.length?row.cells.reduce((v,c)=>Math.max(v,c.topLeft,c.topRight),0):row.height;
+   const peak=(v,c)=>Math.max(v,c.topLeft,c.topRight);
+   const heightFeet=(row.masonryCells||[]).reduce(peak,row.cells.reduce(peak,0))||row.height;
    const z=depth((row.a.x+row.b.x)/2,heightFeet*FT/2,-(row.a.y+row.b.y)/2);
    jobs.push({depth:z,draw:()=>{
-   function drawCell(cell,panel){
+   function drawCell(cell,panel,stone){
     const corners=wallCellCorners(cell);
     const points=corners.map(([x,z])=>{const p=wallPoint(row,x,z);return screen(point(p.x,p.y,p.z))});
     const attrs={'data-wall-cell':'true','data-wall-id':row.id,points:points.join(' '),fill:wallLayout.settings.show?wallLayout.settings.color:'#6f8f9a'};
+    if(stone){attrs.fill=stone;attrs['data-finish']='masonry';}
     if(panel)attrs['data-strip-center']=String((panel.startFeet+panel.endFeet)/2);
     svg.append(make('polygon',attrs));
+   }
+   if(row.masonryCells?.length){
+    const stone=masonryFill(row);
+    for(const cell of row.masonryCells)drawCell(cell,null,stone);
    }
    if(wallLayout.settings.show){
     for(const panel of row.panels)for(const cell of panel.cells)drawCell(cell,panel);
@@ -6882,11 +7412,32 @@ factories["roof3d"]=function(){
 const THREE=threeLibrary;
 const {wallPanelLayout}=use("wall-panels");
 const {wallPoint,wallPanelSeams,wallCellCorners,openingCorners}=use("walls");
+const {masonryTile}=use("masonry-pattern");
 const {porchPostSides}=use("porch-posts");
 const {getPanelProfile}=use("panel-catalog");
 const {panelSection,roofPanelSurface,wallPanelSurface}=use("panel-surfaces");
 const {roofTrimLayout}=use("roof-trim");
 const {planeData,FT,project,junctionReport,vertexJunctionReport,planeEquation}=use("geometry");
+
+function stoneTexture(){
+ const {width,height,mortar,blocks}=masonryTile;
+ const tile=document.createElement('canvas');
+ tile.width=512;tile.height=256;
+ const ctx=tile.getContext('2d');
+ ctx.scale(tile.width/width,tile.height/height);
+ ctx.fillStyle=mortar;ctx.fillRect(0,0,width,height);
+ for(const {x,y,w,h,color} of blocks){
+  ctx.fillStyle=color;ctx.fillRect(x,y,w,h);
+  ctx.fillStyle='rgba(255,244,221,.46)';ctx.fillRect(x,y,w,.4);
+  ctx.fillStyle='rgba(94,68,50,.3)';ctx.fillRect(x,y+h-.5,w,.5);
+ }
+ const texture=new THREE.CanvasTexture(tile);
+ texture.colorSpace=THREE.SRGBColorSpace;
+ texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.anisotropy=4;
+ return texture;
+}
+
 function createViewer(host){
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor('#0a2032');renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;host.append(renderer.domElement);
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,.01,100000);scene.fog=new THREE.Fog(0x0a2032,180,1200);scene.add(new THREE.HemisphereLight(0xd9f4ff,0x172838,2.15));const sun=new THREE.DirectionalLight(0xfff4df,3);sun.position.set(60,110,45);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-250;sun.shadow.camera.right=250;sun.shadow.camera.top=250;sun.shadow.camera.bottom=-250;scene.add(sun);
@@ -6942,10 +7493,36 @@ function createViewer(host){
   group.add(formed);
   return true;
  }
+ let stoneMap;
+ function masonrySurface(row,outward){
+  if(!row.masonryCells?.length)return;
+  stoneMap??=stoneTexture();
+  const vertices=[],uv=[],indices=[];
+  for(const cell of row.masonryCells){
+   const i=vertices.length/3;
+   for(const [x,z] of wallCellCorners(cell)){
+    const p=wallPoint(row,x,z);
+    vertices.push(p.x,p.y,p.z);
+    // Use the same origin for all cells so joints continue past openings.
+    uv.push(x*12/masonryTile.width,z*12/masonryTile.height);
+   }
+   indices.push(i,i+1,i+2,i,i+2,i+3);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  const material=new THREE.MeshStandardMaterial({map:stoneMap,roughness:.97,side:THREE.DoubleSide,
+   polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  const surface=new THREE.Mesh(geometry,material);
+  surface.userData={wall:row,outward};
+  surface.castShadow=true;surface.receiveShadow=true;group.add(surface);
+ }
  const seamKey=(a,b)=>[a,b].map(p=>`${p.x.toFixed(3)},${p.y.toFixed(3)}`).sort().join('|');
  function fascia(points,data,shared){for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];if(shared.has(seamKey(a,b)))continue;const topA=data.height(a),topB=data.height(b),depth=.14,geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute([a.x,topA,-a.y,b.x,topB,-b.y,b.x,topB-depth,-b.y,a.x,topA-depth,-a.y],3));geometry.setIndex([0,1,2,0,2,3]);geometry.computeVertexNormals();const side=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0x203f50,metalness:.3,roughness:.55,side:THREE.DoubleSide}));side.castShadow=true;group.add(side)}}
  function update(state,summary,showPanels,reset){clear();
  const postTriangles=[];
+ const enclosed=new Set((state.building?.parts||[]).filter(p=>p.stepped&&p.planSource).flatMap(p=>p.roofFaceIds||[]));
  const profile=showPanels?getPanelProfile(state.settings.profileId,'roof'):null;
  const roofSection=panelSection(profile,state.settings.width,state.settings.panStyle);
 const faceData=new Map(),joints=junctionReport(state.faces,state.origin),vertexJoints=vertexJunctionReport(state.faces,state.origin),shared=new Set(joints.map(j=>seamKey(j.a,j.b)));for(const row of summary.rows){const data=planeData(row.face,state.origin);faceData.set(row.face.id,data);mesh(data.points,data,state.settings.color);if(!state.trim?.fascia)fascia(data.points,data,shared);const to3=(p,offset=0)=>new THREE.Vector3(p.x,data.height(p)+offset,-p.y);line([...data.points,data.points[0]].map(p=>to3(p,.015)),0xbcefff);const contour=row.uv.map(p=>new THREE.Vector2(p.x,p.y));
@@ -6954,7 +7531,6 @@ const faceData=new Map(),joints=junctionReport(state.faces,state.origin),vertexJ
  if(showPanels&&!formed)for(const panel of row.panels){
   line([...panel.polygon,panel.polygon[0]].map(p=>to3(p,.035)),panel.oversize?0xffb960:0xc5e3e9);
  }
- // Vertical reference lines make the entered low-edge height visible.
  const sides=porchPostSides(row.face,data);
  for(const side of sides){
   for(const index of [0,1,2,0,2,3]){
@@ -6962,7 +7538,11 @@ const faceData=new Map(),joints=junctionReport(state.faces,state.origin),vertexJ
    postTriangles.push(p.x,p.z,-p.y);
   }
  }
- if(!sides.length)for(const p of data.points)line([new THREE.Vector3(p.x,0,-p.y),to3(p)],0x274a60);
+ // Keep height guides for manually drawn faces. On a stepped drawing,
+ // paths from roof vertices to grade cross windows and look like posts.
+ if(!sides.length&&!enclosed.has(row.face.id)&&!(row.face.independent&&enclosed.size)){
+  for(const p of data.points)line([new THREE.Vector3(p.x,0,-p.y),to3(p)],0x274a60);
+ }
  }
  formedSurface(postTriangles,0x9cb2bf,{porchPost:true});
  const trims=roofTrimLayout(state),trimTriangles=[];
@@ -6983,6 +7563,7 @@ const faceData=new Map(),joints=junctionReport(state.faces,state.origin),vertexJ
  }
  for(const row of wallLayout.rows){
  const outward=row.outward||exterior.get(row.id)||1;
+ masonrySurface(row,outward);
  const formed=wallSection.length && formedSurface(wallPanelSurface(row,wallSection,outward),wallLayout.settings.color,{wall:row,outward,coverage:wallLayout.settings.width});
  for(const cell of row.cells){const corners=wallCellCorners(cell).map(([x,z])=>wallPoint(row,x,z)),geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(corners.flatMap(p=>[p.x,p.y,p.z]),3));geometry.setIndex([0,1,2,0,2,3]);geometry.computeVertexNormals();const wall=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:wallLayout.settings.show?wallLayout.settings.color:0x8ba4ad,roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));wall.userData={wall:row,outward,coverage:wallLayout.settings.width};wall.castShadow=true;wall.receiveShadow=true;group.add(wall)}
  // At an overview scale the formed batten's short return can fall between pixels.
@@ -7045,7 +7626,7 @@ const faceData=new Map(),joints=junctionReport(state.faces,state.origin),vertexJ
  function getViewState(){return {target:{x:target.x,y:target.y,z:target.z},radius,theta,phi}}
  function setViewState(saved){if(!saved)return;target.set(saved.target?.x||0,saved.target?.y||0,saved.target?.z||0);radius=boundRadius(Number(saved.radius)||radius);theta=Number.isFinite(Number(saved.theta))?Number(saved.theta):theta;phi=Math.max(.06,Math.min(Math.PI/2-.025,Number(saved.phi)||phi));draw()}
  function captureViews(){const current=getViewState(),presets=[['Front perspective',0,.92],['Rear perspective',Math.PI,.92],['Left-side perspective',-Math.PI/2,.92],['Right-side perspective',Math.PI/2,.92],['Isometric / top perspective',Math.PI/4,.55]],images=[];if(home){target.copy(home.target);radius=home.radius;}for(const [label,nextTheta,nextPhi]of presets){theta=nextTheta;phi=nextPhi;draw(true,900,560);images.push({label,data:renderer.domElement.toDataURL('image/jpeg',.88)})}setViewState(current);return images}
- function dispose(){resizeObserver.disconnect();clear();renderer.dispose();renderer.domElement.remove();}
+ function dispose(){resizeObserver.disconnect();clear();stoneMap?.dispose();renderer.dispose();renderer.domElement.remove();}
  return {update,getViewState,setViewState,captureViews,setFocus,resetCamera,zoomBy,dispose};
 }
 
@@ -7212,7 +7793,7 @@ function register(rows,tags,scales){
   if(fits.length && fits[0].pairs.length!==fits[1]?.pairs.length)return fits[0];
 }
 
-function measure(view,lines,paths,rows,tags,number){
+function measure(view,lines,paths,rows,tags,number,views){
   const scales=[...new Set(lines.map(l=>drawingScale([l])).filter(Boolean))];
   if(!scales.length || scales.length>10)return [];
   const fit=register(rows,tags,scales);
@@ -7231,6 +7812,7 @@ function measure(view,lines,paths,rows,tags,number){
     Math.min(p[0].x,p[1].x)<=x0 && Math.max(p[0].x,p[1].x)>=x1).map(p=>p[0].y);
   if(!floors.length || Math.max(...floors)-Math.min(...floors)>scale*.08)return [];
   const floor=median(floors);
+  if(pairs.length>=2)views.push({side:rows[0].side,number,x:median(pairs.map(p=>p.x)),y:floor,scale});
   const result=[];
   for(const {l,r} of pairs){
     const {height,width,kind,number:table}=r.spec;
@@ -7243,7 +7825,7 @@ function measure(view,lines,paths,rows,tags,number){
 }
 
 async function readSteppedOpenings(doc,wallInfo){
-  const sheets=doc.pages.map(sheet);
+  const sheets=doc.pages.map(sheet),views=[];
   const byTag=schedule(sheets),notes=[],observed=new Map();
   const incomplete=()=>({openings:[],notes:['Check the opening schedules, framing gaps and elevation tags. No openings could be confirmed.']});
   if(!doc.paths || !byTag.size || byTag.size>200)return incomplete();
@@ -7258,7 +7840,7 @@ async function readSteppedOpenings(doc,wallInfo){
       const rows=placed.filter(r=>r.side===side);
       const labels=tags.filter(l=>titles.filter(h=>h.y>l.y).sort((a,b)=>
         Math.hypot(mid(a)-mid(l),a.y-l.y)-Math.hypot(mid(b)-mid(l),b.y-l.y))[0]===t);
-      for(const row of measure(t,lines,paths,rows,labels,number)){
+      for(const row of measure(t,lines,paths,rows,labels,number,views)){
         const key=[row.id,row.wallIndex,row.offset].join('/');
         if(!observed.has(key))observed.set(key,row);
         else if(observed.get(key)?.sill!==row.sill)observed.set(key,null);
@@ -7271,7 +7853,7 @@ async function readSteppedOpenings(doc,wallInfo){
   if(mismatches.length)notes.push('Check schedule quantities for '+mismatches.slice(0,12).map(([id])=>id).join(', ')+'. Only confirmed exterior gaps were placed.');
   if(openings.length<placed.length)notes.push('Some framing gaps had no consistent elevation measurement. Check all omitted doors and windows.');
   notes.push(openings.length+' openings use nominal schedule sizes, positions from wall framing and estimated sills from elevation tags rounded to 1 in. Verify against the plans.');
-  return {openings:openings.map(({id,...row})=>row),notes};
+  return {openings:openings.map(({id,...row})=>row),notes,views};
 }
 
 return {readSteppedOpenings};
@@ -7475,6 +8057,7 @@ function setupWallClickTools({getState,checkpoint,render,showDialog,map,setView,
 return {setupWallClickTools};
 };
 factories["wall-cut-sheet"]=function(){
+const {wallCellCorners,wallPanelSeams}=use("walls");
 const xml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const measure = value => Number.isFinite(value) ? String(Number(value.toFixed(3))) : '—';
 const inches = value => measure(value)+'″';
@@ -7502,6 +8085,42 @@ function sourceNotes(state,row) {
 
 function orderBasis(state,settings) {
   return (state.settings?.groupPanelLengths?'Length grouping enabled. Required blanks within 1″ on this wall can share an order length. ':'Length grouping off. ')+'Maximum order length '+feet(settings.maxLength)+'.';
+}
+
+function finishNote(row) {
+  if(!row.finish)return '';
+  const extent=row.finish.height===null?'Full-height masonry':'Masonry up to '+feet(row.finish.height)+' above the floor';
+  const datum=row.panels.length?' Measure strip heights and vertical cut coordinates from the top of the masonry.':' No siding strips on this wall.';
+  return extent+' · '+measure(row.masonryArea)+' sq ft excluded from siding.'+datum;
+}
+
+function wallBasis(row,state,settings) {
+  const panels=row.panels.length?basis+' '+orderBasis(state,settings):'';
+  return [finishNote(row),panels].filter(Boolean).join(' ');
+}
+
+// A material key uses the installed cells on each side of the transition.
+// This also gives a useful view when a whole wall has zero siding strips.
+function finishDiagram(row) {
+  if(!row.finish||!row.masonryCells?.length)return '';
+  const peak=[...row.masonryCells,...row.cells].reduce((h,c)=>Math.max(h,c.topLeft,c.topRight),0);
+  const scale=Math.min(492/row.widthFeet,132/peak);
+  const left=270-row.widthFeet*scale/2;
+  const shape=(cells,fill)=>{
+    const path=cells.map(cell=>wallCellCorners(cell).map(([x,z],i)=>(i?'L':'M')+
+      (left+x*scale).toFixed(2)+' '+(144-z*scale).toFixed(2)).join(' ')+'Z').join(' ');
+    return '<path fill="'+fill+'" d="'+path+'"/>';
+  };
+  const key=(x,fill,label)=>'<rect x="'+x+'" y="158" width="26" height="14" fill="'+fill+'"/>'+
+    '<text x="'+(x+33)+'" y="170" font-size="14" fill="#1c3542">'+label+'</text>';
+  const stone='url(#ws-stone)',siding='#bad9de';
+  const seams=row.panels.length>500?'':wallPanelSeams(row).map(s=>
+    'M'+(left+s.station*scale).toFixed(2)+' '+(144-s.top*scale).toFixed(2)+'V'+(144-s.bottom*scale).toFixed(2)).join(' ');
+  return '<svg class="ws-figure" role="img" aria-label="'+xml('Wall finishes from wall start to wall end. '+finishNote(row))+'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 185">'+
+    '<defs><pattern id="ws-stone" width="18" height="8" patternUnits="userSpaceOnUse"><rect width="18" height="8" fill="#D7C3A8"/><path d="M0 1H18M0 5H18M4 1V5M13 5V9M13 0V1" stroke="#816D5A" stroke-width=".75"/></pattern></defs>'+
+    shape(row.masonryCells,stone)+shape(row.cells,siding)+'<path d="'+seams+'" stroke="#17475b" stroke-width=".75"/>'+
+    key(row.cells.length?140:218,stone,'Masonry')+
+    (row.cells.length?key(288,siding,'Siding'):'')+'</svg>';
 }
 
 function blankGroups(panels) {
@@ -7561,6 +8180,7 @@ function panelDetails(row,panel,settings) {
     ['Required length including allowance',inches(panel.rawLengthInches)],
     ['Total end allowance',inches(settings.allowance)]
   ];
+  if(row.finish?.height)data.push(['Strip base above floor',feet(row.finish.height)],['Vertical cut reference','Top of masonry']);
   const stats='<dl class="ws-data">'+data.map(([label,value])=>'<div><dt>'+xml(label)+'</dt><dd>'+xml(value)+'</dd></div>').join('')+'</dl>';
   const warnings=[];
   if(panel.oversize)warnings.push('Over maximum panel length of '+feet(settings.maxLength)+'. Review before ordering.');
@@ -7595,7 +8215,7 @@ function wallCutsCsv(state,layout,row,panels=row.panels) {
     const values={'Record':name,'Project':project,'Wall':row.name,...fields};
     lines.push(headings.map(h=>values[h]??''));
   };
-  record('Basis',{'Notes':basis+' '+orderBasis(state,layout.settings)+((row.profile?.needsReview||row.cutReview)?' Provisional cuts; verify wall profile and openings.':'')});
+  record('Basis',{'Notes':wallBasis(row,state,layout.settings)+((row.profile?.needsReview||row.cutReview)?' Provisional cuts. Verify wall profile and openings.':'')});
   for(const note of sourceNotes(state,row))record('Drawing note',{'Notes':note});
   for(const [length,count] of blankGroups(panels))record('Order group',{'Quantity':count,'Order blank (in)':length,'Width coverage (in)':layout.settings.width});
   for(const p of panels){
@@ -7617,9 +8237,10 @@ function printCutSheets(state,layout,row,panels) {
   const drawingNotes=notes.length?'<details open><summary>Drawing references for review</summary><ul>'+notes.map(note=>'<li>'+xml(note)+'</li>').join('')+'</ul></details>':'';
   const context=[state.customer?.name,state.address].filter(Boolean).map(xml).join(' · ');
   const groups=blankGroups(panels).map(([len,count])=>'<tr><td>'+inches(len)+'</td><td>'+count+'</td></tr>').join('');
-  const info=xml(row.name)+' · '+panels.length+' panels · '+inches(layout.settings.width)+' effective coverage · '+inches(layout.settings.allowance)+' total end allowance. '+orderBasis(state,layout.settings);
+  const info=xml(row.name)+' · '+panels.length+' panels'+(panels.length?' · '+inches(layout.settings.width)+' effective coverage · '+inches(layout.settings.allowance)+' total end allowance.':'');
+  const table=groups?'<table><thead><tr><th>Order length in this packet</th><th>Qty</th></tr></thead><tbody>'+groups+'</tbody></table>':'';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+xml(title)+'</title><style>'+css+
-    'body{color:#172e3b;margin:0 auto;max-width:740px;padding:20px}.wall-sheet .ws-figure{max-height:290px}main>section{break-before:page;page-break-before:always}p,li{orphans:3;widows:3}.ws-cut,.ws-data>div,svg{break-inside:avoid}.ws-cut{break-inside:auto}@page{margin:0.5in}@media print{body{padding:0;font-size:10pt}.wall-sheet{font-size:10pt}.wall-sheet .ws-figure{max-height:2.55in;print-color-adjust:exact}.ws-cut{font-size:9pt}.wall-sheet h3,.wall-sheet h4{break-after:avoid}}</style></head><body class="wall-sheet"><header><p>Taylor Metal Roof Planner</p><h1>Wall panel cut sheets</h1><h2>'+xml(title)+'</h2><p>'+context+'</p><p>'+info+'</p><p>'+xml(basis)+'</p>'+drawingNotes+'<table><thead><tr><th>Order length in this packet</th><th>Qty</th></tr></thead><tbody>'+groups+'</tbody></table></header><main>'+
+    'body{color:#172e3b;margin:0 auto;max-width:740px;padding:20px}.wall-sheet .ws-figure{max-height:290px}main>section{break-before:page;page-break-before:always}p,li{orphans:3;widows:3}.ws-cut,.ws-data>div,svg{break-inside:avoid}.ws-cut{break-inside:auto}@page{margin:0.5in}@media print{body{padding:0;font-size:10pt}.wall-sheet{font-size:10pt}.wall-sheet .ws-figure{max-height:2.55in;print-color-adjust:exact}.ws-cut{font-size:9pt}.wall-sheet h3,.wall-sheet h4{break-after:avoid}}</style></head><body class="wall-sheet"><header><p>Taylor Metal Roof Planner</p><h1>Wall panel cut sheets</h1><h2>'+xml(title)+'</h2><p>'+context+'</p><p>'+info+'</p><p>'+xml(wallBasis(row,state,layout.settings))+'</p>'+finishDiagram(row)+drawingNotes+table+'</header><main>'+
     panels.map(p=>'<section><p>'+xml(state.quote?.projectName||'Taylor Metal Roof Planner')+' · wall panel cut sheet</p>'+panelDetails(row,p,layout.settings)+'<p class="ws-note">'+xml(basis)+'</p></section>').join('')+'</main></body></html>';
 }
 function downloadCutFile(text,type,name) {
@@ -7642,7 +8263,8 @@ function showWallCutSheets({state,layout,showDialog,wallId,offsetFeet}) {
   function control(label,input){const node=element('label',label);node.append(input);return node;}
   const wallSelect=element('select');wallSelect.className='ws-wall';
   layout.rows.forEach((row,index)=>{
-    const option=element('option',row.name+' · '+row.count+' panels');option.value=String(index);wallSelect.append(option);
+    const finish=row.finish?(row.finish.height===null?'Masonry':'Masonry base')+' · ':'';
+    const option=element('option',row.name+' · '+finish+row.count+' panels');option.value=String(index);wallSelect.append(option);
   });
   const status=element('p');status.className='ws-status';status.setAttribute('role','status');
   const orderSummary=element('details'),summaryTitle=element('summary','Order lengths for this wall'),summaryBody=element('div');
@@ -7659,7 +8281,8 @@ function showWallCutSheets({state,layout,showDialog,wallId,offsetFeet}) {
   const go=button('Go',goToStrip);
   strip.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();goToStrip();}});
   navigation.append(prev,control('Strip number',strip),go,next);
-  const basisNote=element('p',basis+' '+orderBasis(state,layout.settings));basisNote.className='ws-note';
+  const basisNote=element('p');basisNote.className='ws-note';
+  const finishView=element('div');
   const panelContent=element('div');
   const exports=element('div'),batch=element('select');exports.className='ws-actions';
   const printOne=button('Print this strip',()=>printOrSave([row.panels[panelIndex]],true));
@@ -7668,7 +8291,7 @@ function showWallCutSheets({state,layout,showDialog,wallId,offsetFeet}) {
   const csvButton=button('Download wall CSV',()=>downloadCsv(row.panels));
   const packetCsv=button('Download packet CSV',()=>downloadCsv(packet()));
   exports.append(printOne,control('Wall print packet',batch),printBatch,saveBatch,csvButton,packetCsv);
-  box.append(control('Wall',wallSelect),status,orderSummary,navigation,basisNote,panelContent,exports);
+  box.append(control('Wall',wallSelect),status,finishView,orderSummary,navigation,basisNote,panelContent,exports);
   let row,panelIndex=0;
   const safeName=value=>String(value).normalize('NFKC').replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,70).replace(/^-+|-+$/g,'')||'wall';
   const packet=()=>row.panels.slice(Number(batch.value)*batchSize,(Number(batch.value)+1)*batchSize);
@@ -7713,7 +8336,9 @@ function showWallCutSheets({state,layout,showDialog,wallId,offsetFeet}) {
     row=layout.rows[index];wallSelect.value=String(index);
     summaryBody.replaceChildren();batch.replaceChildren();
     const groups=blankGroups(row.panels);
-    const summary=element('p',row.count+' installed panels · '+measure(row.area)+' sq ft net wall material.');summaryBody.append(summary);
+    finishView.innerHTML=finishDiagram(row);
+    basisNote.textContent=wallBasis(row,state,layout.settings);
+    const summary=element('p',row.count+' installed panels · '+measure(row.area)+' sq ft net siding.');summaryBody.append(summary);
     if(groups.length) {
       const table=element('table'),head=table.createTHead().insertRow(),body=table.createTBody();
       for(const name of ['Order blank','Quantity'])head.append(element('th',name));
@@ -7727,8 +8352,8 @@ function showWallCutSheets({state,layout,showDialog,wallId,offsetFeet}) {
       option.value=String(start/batchSize);batch.append(option);
     }
     const hasPanels=Boolean(row.panels.length);
-    navigation.hidden=!hasPanels;exports.hidden=!hasPanels;basisNote.hidden=!hasPanels;panelContent.replaceChildren();
-    if(!hasPanels){status.textContent='This wall has no installed strips after its openings are deducted.';return;}
+    navigation.hidden=orderSummary.hidden=exports.hidden=basisNote.hidden=!hasPanels;panelContent.replaceChildren();
+    if(!hasPanels){status.textContent=finishNote(row)||'This wall has no installed strips after its openings are deducted.';return;}
     if(!Number.isFinite(station)){selectPanel(0);return;}
     const hit=row.panels.findIndex((p,i)=>station>=p.startFeet-1e-6 && (station<p.endFeet || i===row.panels.length-1&&station<=p.endFeet+1e-6));
     if(hit>=0){selectPanel(hit);return;}
@@ -7737,7 +8362,7 @@ function showWallCutSheets({state,layout,showDialog,wallId,offsetFeet}) {
     status.textContent='There is no installed strip at that point. Showing the nearest installed strip on this wall.';
   }
   wallSelect.addEventListener('change',()=>changeWall(Number(wallSelect.value)));
-  const requested=wallId?layout.rows.findIndex(candidate=>candidate.id===wallId):0;
+  const requested=wallId?layout.rows.findIndex(candidate=>candidate.id===wallId):Math.max(0,layout.rows.findIndex(candidate=>candidate.panels.length));
   if(requested===-1){changeWall(0);status.textContent='The selected wall no longer exists. Choose another wall.';}
   else changeWall(requested,offsetFeet);
 }
@@ -7758,11 +8383,83 @@ function setupWallEditor({getState,checkpoint,render,showDialog}){
   $('openingWall').onchange=details;$('openingKind').onchange=()=>{const kind=$('openingKind').value;$('openingWidth').value=kind==='Garage door'?9:3;$('openingHeight').value=kind==='Window'?4:7;$('openingSill').value=kind==='Window'?3:0};
   $('addWallNow').onclick=()=>{try{const state=getState(),length=value('newWallLength'),height=value('newWallHeight'),angle=value('newWallDirection')*Math.PI/180,x=value('newWallX'),y=value('newWallY');if(![length,height,angle,x,y].every(Number.isFinite)||length<1||length>500||height<1||height>200||Math.abs(x)>2000||Math.abs(y)>2000)throw Error('Check wall dimensions and position: length 1–500 ft, height 1–200 ft, X/Y within 2,000 ft.');if((state.walls||[]).length>=100)throw Error('The project supports up to 100 standalone walls.');let a={x:x*FT,y:y*FT};if($('wallAnchor').value!=='free'){const [id,endpoint]=$('wallAnchor').value.split('|'),wall=getWalls(state).find(w=>w.id===id);a=wall[endpoint==='start'?'a':'b']}const id=crypto.randomUUID(),wall={id,name:$('newWallName').value.trim()||'Wall',height,a:unproject(a,state.origin),b:unproject({x:a.x+length*FT*Math.cos(angle),y:a.y+length*FT*Math.sin(angle)},state.origin)};checkpoint();(state.walls||=[]).push(wall);render();refresh();$('openingWall').value=id;details();feedback('Wall added. Select 3D to inspect it.')}catch(error){feedback(error.message)}};
   $('addOpeningNow').onclick=()=>{try{const state=getState(),wall=getWalls(state).find(w=>w.id===$('openingWall').value);if(!wall)throw Error('Select a wall first.');if((state.wallOpenings||[]).length>=200)throw Error('Maximum 200 openings per project.');const opening={id:crypto.randomUUID(),wallId:wall.id,kind:$('openingKind').value,offset:value('openingOffset'),width:value('openingWidth'),height:value('openingHeight'),sill:value('openingSill')};validateOpening(wall,opening,state.wallOpenings||[]);checkpoint();(state.wallOpenings||=[]).push(opening);render();details();feedback('Opening added. Wall area and panel cuts recalculated.')}catch(error){feedback(error.message)}};
-  $('deleteStandaloneWall').onclick=()=>{const id=$('openingWall').value;checkpoint();getState().walls=getState().walls.filter(w=>w.id!==id);getState().wallOpenings=(getState().wallOpenings||[]).filter(o=>o.wallId!==id);render();refresh();feedback('Standalone wall removed. Undo can restore it.')};refresh();
+  $('deleteStandaloneWall').onclick=()=>{const id=$('openingWall').value;checkpoint();getState().wallFinishes=(getState().wallFinishes||[]).filter(f=>f.wallId!==id);getState().walls=getState().walls.filter(w=>w.id!==id);getState().wallOpenings=(getState().wallOpenings||[]).filter(o=>o.wallId!==id);render();refresh();feedback('Standalone wall removed. Undo can restore it.')};refresh();
  };
 }
 
 return {setupWallEditor};
+};
+factories["wall-finish-editor"]=function(){
+const {getWalls,wallFinishCells}=use("walls");
+
+// Hold edits in the dialog so closing it never changes the estimate.
+function editWallFinishes({state,checkpoint,render,showDialog}){
+ const walls=getWalls(state);
+ if(!walls.length){showDialog('Wall finishes','<p>Add a wall or import the exterior first.</p>');return;}
+ showDialog('Wall finishes',
+  '<div id="finishReview"><p>Check each wall against the elevations. Only siding is included in the panel order. Measure a masonry base from the finished floor.</p>'+
+  '<div id="finishRows"></div><div class="wf-footer"><span id="finishFeedback" role="status"></span>'+
+  '<button class="primary" id="applyFinishes">Apply finishes</button></div></div>');
+ const dialog=document.getElementById('dialog'),list=document.getElementById('finishRows');
+ const feedback=document.getElementById('finishFeedback');
+ const rows=walls.map((wall,i)=>{
+   const block=document.createElement('div');
+   block.className='wf-row';
+   block.innerHTML='<div><strong></strong><small></small></div><select></select>'+
+    '<label hidden>Base height (ft)<input type="number" min="0.01" max="200" step="any" inputmode="decimal"></label>';
+   const name=block.querySelector('strong'),detail=block.querySelector('small');
+   const select=block.querySelector('select'),base=block.querySelector('label'),input=block.querySelector('input');
+   name.textContent=wall.name;
+   select.setAttribute('aria-label','Finish for '+wall.name);
+   input.setAttribute('aria-label','Masonry height in feet for '+wall.name);
+   select.add(new Option('Siding','siding'));
+   select.add(new Option('Masonry','full'));
+   select.add(new Option('Siding over masonry','base'));
+   select.value=!wall.finish?'siding':wall.finish.height===null?'full':'base';
+   input.value=String(wall.finish?.height??3);
+   const value=()=>{
+     if(select.value==='siding')return;
+     const height=select.value==='full'?null:input.valueAsNumber;
+     if(height!==null&&!(height>0&&height<=200))return false;
+     return {wallId:wall.id,material:'masonry',height};
+   };
+   function update(){
+     const f=value();
+     base.hidden=select.value!=='base';
+     input.setAttribute('aria-invalid',String(f===false));
+     const label=wall.widthFeet.toFixed(1)+' ft wide';
+     if(f===false){detail.textContent='Enter a height above 0 and up to 200 ft.';return;}
+     const {masonry,siding}=wallFinishCells({...wall,finish:f});
+     const area=cells=>cells.reduce((n,c)=>n+(c.right-c.left)*(c.top-c.bottom),0).toFixed(1);
+     detail.textContent=label+' · '+area(siding)+' ft² siding'+(f?' · '+area(masonry)+' ft² masonry':'');
+   }
+   list.append(block);
+   select.onchange=input.oninput=()=>{update();summarize();};
+   update();
+   return {value,input};
+ });
+ function summarize(){
+   const values=rows.map(r=>r.value());
+   const count=values.filter(Boolean).length;
+   feedback.textContent=values.includes(false)?'Check the masonry heights.':count+' of '+rows.length+' walls include masonry';
+ }
+ summarize();
+ document.getElementById('applyFinishes').onclick=()=>{
+   const invalid=rows.find(r=>r.value()===false);
+   if(invalid){invalid.input.focus();return;}
+   const next=rows.map(r=>r.value()).filter(Boolean);
+   if(JSON.stringify(state.wallFinishes||[])!==JSON.stringify(next)){
+     checkpoint();
+     state.wallFinishes=next;
+     render();
+   }
+   dialog.close();
+ };
+ dialog.scrollTop=0;
+ list.querySelector('select').focus({preventScroll:true});
+}
+
+return {editWallFinishes};
 };
 factories["wall-panel-controls"]=function(){
 const {getPanelProfile,selectedPan}=use("panel-catalog");
@@ -7770,7 +8467,7 @@ const {wallPanelDefaults,wallPanelLayout}=use("wall-panels");
 const {showWallCutSheets}=use("wall-cut-sheet");
 function setupWallPanelControls({getState,checkpoint,render,showDialog,viewPanels}){
  const section=document.createElement('section');section.className='report-controls';
- section.innerHTML='<h2>Wall panels</h2><p class="source">Vertical panels on building sections and standalone walls.</p><button id="wallPanelSetup" class="full">Wall panel settings &amp; quantities</button><label class="check"><input id="wallPanelsVisible" type="checkbox">Show wall panels in 3D</label><button id="wallPanelSheets" class="full">Wall panel cut sheets</button>';
+ section.innerHTML='<h2>Wall panels</h2><p class="source">Vertical panels on building sections and standalone walls.</p><button id="wallFinishes" class="full">Wall finishes</button><button id="wallPanelSetup" class="full">Wall panel settings &amp; quantities</button><label class="check"><input id="wallPanelsVisible" type="checkbox">Show wall panels in 3D</label><button id="wallPanelSheets" class="full">Wall panel cut sheets</button>';
  document.querySelector('#panelSettings').after(section);
  const visible=section.querySelector('#wallPanelsVisible');
  const sync=()=>{visible.checked=Boolean(getState().wallPanels?.show)};
@@ -7784,8 +8481,8 @@ function setupWallPanelControls({getState,checkpoint,render,showDialog,viewPanel
  sync();
  document.querySelector('#wallPanelSetup').onclick=()=>{
   const state=getState(),s={...wallPanelDefaults,...state.wallPanels};
-  showDialog('Wall panels','<div class="form-grid"><label>Effective coverage (in)<input id="wallCoverage" type="number" min="1" max="120" step="0.125" value="'+s.width+'"></label><label>Maximum length (ft)<input id="wallMax" type="number" min="1" max="200" value="'+s.maxLength+'"></label><label>Total end allowance (in)<input id="wallAllowance" type="number" min="0" max="48" value="'+s.allowance+'"></label><label>Wall panel color<input id="wallColor" type="color" value="'+s.color+'"></label></div><button id="applyWallPanels" class="primary full">Apply wall panels &amp; view in 3D</button><p class="source">Net wall area deducts measured doors and windows. Each blank reaches the highest roof point in its strip on roof-linked sections. The order uses full-height blanks with field cutouts around openings. Other walls use the entered wall height. Shared interior walls are included.</p><div id="wallCuts"></div>');
-  const cuts=()=>{const layout=wallPanelLayout(getState()),box=document.querySelector('#wallCuts');box.replaceChildren();const note=document.createElement('p');note.textContent=`${layout.count} wall panels · ${layout.area.toFixed(1)} sq ft wall area · ${layout.orderArea.toFixed(1)} sq ft ordered blanks${layout.oversize?' · '+layout.oversize+' OVER MAXIMUM LENGTH':''}`;box.append(note);for(const row of layout.rows.filter(r=>r.cutReview)){const warning=document.createElement('p');warning.textContent=row.name+' needs review. Check its roof profile and opening heights before ordering.';box.append(warning)}const table=document.createElement('table');const head=table.createTHead().insertRow();for(const title of ['Section / wall','Qty','Length (ft)','Check'])head.appendChild(document.createElement('th')).textContent=title;box.append(table);const body=table.createTBody();for(const row of layout.rows){const lengths=new Map();for(const panel of row.panels)lengths.set(panel.length,(lengths.get(panel.length)||0)+1);for(const [length,count] of [...lengths].sort((a,b)=>a[0]-b[0])){const tr=body.insertRow();for(const value of [row.name,count,length.toFixed(3),length>layout.settings.maxLength?'Over maximum':'Within limit'])tr.insertCell().textContent=value}}};
+  showDialog('Wall panels','<div class="form-grid"><label>Effective coverage (in)<input id="wallCoverage" type="number" min="1" max="120" step="0.125" value="'+s.width+'"></label><label>Maximum length (ft)<input id="wallMax" type="number" min="1" max="200" value="'+s.maxLength+'"></label><label>Total end allowance (in)<input id="wallAllowance" type="number" min="0" max="48" value="'+s.allowance+'"></label><label>Wall panel color<input id="wallColor" type="color" value="'+s.color+'"></label></div><button id="applyWallPanels" class="primary full">Apply wall panels &amp; view in 3D</button><p class="source">Net siding area excludes masonry, doors and windows. Each blank reaches the highest roof point in its strip on roof-linked sections. Blanks start at the floor or the top of the masonry. Field cut around openings. Other walls use the entered wall height. Shared interior walls are included.</p><div id="wallCuts"></div>');
+  const cuts=()=>{const layout=wallPanelLayout(getState()),box=document.querySelector('#wallCuts');box.replaceChildren();const note=document.createElement('p');note.textContent=`${layout.count} wall panels · ${layout.area.toFixed(1)} sq ft net siding${layout.masonryArea?' · '+layout.masonryArea.toFixed(1)+' sq ft masonry excluded':''} · ${layout.orderArea.toFixed(1)} sq ft ordered blanks${layout.oversize?' · '+layout.oversize+' OVER MAXIMUM LENGTH':''}`;box.append(note);for(const row of layout.rows.filter(r=>r.cutReview)){const warning=document.createElement('p');warning.textContent=row.name+' needs review. Check its roof profile and opening heights before ordering.';box.append(warning)}const table=document.createElement('table');const head=table.createTHead().insertRow();for(const title of ['Section / wall','Qty','Length (ft)','Check'])head.appendChild(document.createElement('th')).textContent=title;box.append(table);const body=table.createTBody();for(const row of layout.rows){const lengths=new Map();for(const panel of row.panels)lengths.set(panel.length,(lengths.get(panel.length)||0)+1);for(const [length,count] of [...lengths].sort((a,b)=>a[0]-b[0])){const tr=body.insertRow();for(const value of [row.name,count,length.toFixed(3),length>layout.settings.maxLength?'Over maximum':'Within limit'])tr.insertCell().textContent=value}}};
   document.querySelector('#applyWallPanels').onclick=()=>{const width=+document.querySelector('#wallCoverage').value,maxLength=+document.querySelector('#wallMax').value,allowance=+document.querySelector('#wallAllowance').value;if(![width,maxLength,allowance].every(Number.isFinite)||width<1||width>120||maxLength<1||maxLength>200||allowance<0||allowance>48){document.querySelector('#wallCuts').textContent='Check coverage, maximum length, and allowance limits.';return}checkpoint();const current=getState().wallPanels;
   const profile=getPanelProfile(current?.profileId,'wall'),color=document.querySelector('#wallColor').value;
   const profileId=profile?.widths.includes(width)?profile.id:'';
@@ -7797,7 +8494,7 @@ function setupWallPanelControls({getState,checkpoint,render,showDialog,viewPanel
 return {setupWallPanelControls};
 };
 factories["wall-panels"]=function(){
-const {wallCells,getWalls,gableInfills,wallBlankHeight,validateOpening,openingHeadAt,openingRoofCrossings}=use("walls");
+const {wallFinishCells,getWalls,gableInfills,wallBlankHeight,validateOpening,openingHeadAt,openingRoofCrossings}=use("walls");
 const {standardizePanelLengths,measuredPanelInches}=use("panel-lengths");
 const wallPanelDefaults={show:false,width:36,maxLength:20,allowance:0,color:'#82949e'};
 const INCH_TOLERANCE=1e-6;
@@ -7814,6 +8511,20 @@ function topProfile(wall,start,end){
   if(hi<=lo)continue;
   const slope=(seg.topRight-seg.topLeft)/(seg.right-seg.left);
   for(const x of [lo,hi])addPoint(points,(x-start)*12,(seg.topLeft+(x-seg.left)*slope)*12);
+ }
+ return points;
+}
+
+// Measure the blank from the top of a masonry band. Insert the actual
+// roof/band intersection before clamping, preserving triangular end cuts.
+function aboveBand(profile,heightInches){
+ const points=[];
+ for(let i=0;i<profile.length;i++){
+  const p=profile[i],a=profile[i-1],h=p.y-heightInches;
+  if(a&&(a.y-heightInches)*h<0){
+   addPoint(points,a.x+(p.x-a.x)*(heightInches-a.y)/(p.y-a.y),0);
+  }
+  addPoint(points,p.x,Math.max(0,h));
  }
  return points;
 }
@@ -7835,6 +8546,8 @@ function openingCuts(opening,start,installedWidthInches,profile){
   if(hi-lo<=INCH_TOLERANCE)continue;
   const slope=(b.y-a.y)/(b.x-a.x),z=x=>a.y+(x-a.x)*slope;
   const xs=[lo,hi];
+  // A sloping window head can cross the panel base within this strip.
+  if(head(lo)*head(hi)<0)xs.push(lo+(hi-lo)*head(lo)/(head(lo)-head(hi)));
   for(const crossing of openingRoofCrossings(opening,station(lo),station(hi),z(lo)/12,z(hi)/12)){
    const x=(crossing-start)*12;
    if(x>lo+INCH_TOLERANCE&&x<hi-INCH_TOLERANCE)xs.push(x);
@@ -7844,6 +8557,7 @@ function openingCuts(opening,start,installedWidthInches,profile){
    const x0=xs[k-1],x1=xs[k],z0=z(x0),z1=z(x1);
    if((z0+z1)/2<=sill+INCH_TOLERANCE){piece=null;continue}
    const head0=head(x0),head1=head(x1);
+   if(Math.max(head0,head1)<=sill+INCH_TOLERANCE){piece=null;continue;}
    const h0=Math.max(sill,Math.min(z0,head0)),h1=Math.max(sill,Math.min(z1,head1));
    const last=piece?.top.at(-1);
    if(!last||Math.abs(last.x-x0)>INCH_TOLERANCE||Math.abs(last.y-h0)>INCH_TOLERANCE||h0<=sill+INCH_TOLERANCE){
@@ -7869,6 +8583,8 @@ function openingCuts(opening,start,installedWidthInches,profile){
  });
 }
 
+const cellArea=cells=>cells.reduce((sum,c)=>sum+(c.right-c.left)*(c.top-c.bottom),0);
+
 function wallPanelLayout(state){
  const settings={...wallPanelDefaults,...state.wallPanels},rows=[];
  for(const [index,wall] of [...getWalls(state),...gableInfills(state)].entries()){
@@ -7879,21 +8595,25 @@ function wallPanelLayout(state){
    try{validateOpening(wall,o)}catch{unfit.add(o)}
   }
   const profileNeedsReview=Boolean(wall.profile?.needsReview);
+  const {siding:cells,masonry:masonryCells}=wallFinishCells(wall);
+  const band=wall.finish?.height||0;
   const coverage=settings.width/12,total=Math.ceil(widthFeet/coverage-1e-7),panels=[];
   if(total>12000)throw Error('Wall is too long for the selected coverage.');
   const at=x=>({x:a.x+(b.x-a.x)*x/widthFeet,y:a.y+(b.y-a.y)*x/widthFeet});
-  for(let i=0;i<total;i++){
-   const start=i*coverage,end=Math.min(widthFeet,(i+1)*coverage),cells=wallCells(wall,start,end);
-   if(!cells.length)continue;
+  for(let i=0;cells.length&&i<total;i++){
+   const start=i*coverage,end=Math.min(widthFeet,(i+1)*coverage);
+   const strip=wallFinishCells(wall,start,end).siding;
+   if(!strip.length)continue;
    const overlapping=wall.openings.filter(o=>o.offset<end&&o.offset+o.width>start);
-   const profilePoints=topProfile(wall,start,end),installedWidthInches=(end-start)*12;
+   const profile=topProfile(wall,start,end),installedWidthInches=(end-start)*12;
+   const profilePoints=band?aboveBand(profile,band*12):profile;
    // Infill blank dimensions are measured from the low corner of each
    // strip. Installed mesh cells retain absolute heights above the floor.
    const base=wall.infill?wall.baseHeight+start*wall.baseSlope:0;
    if(base)for(const p of profilePoints)p.y-=base*12;
    const peakInches=profilePoints.reduce((max,p)=>Math.max(max,p.y),0),height=peakInches/12;
    const rawLengthInches=measuredPanelInches(peakInches+settings.allowance,1e-7);
-   const cutouts=overlapping.flatMap(o=>openingCuts(o,start,installedWidthInches,profilePoints));
+   const cutouts=overlapping.flatMap(o=>openingCuts(band?{...o,sill:o.sill-band}:o,start,installedWidthInches,profilePoints));
    if(wall.infill){
     const rise=Math.min(profilePoints.at(-1).y,wall.baseSlope*installedWidthInches);
     cutouts.push({openingId:wall.id+'-base',kind:'Lower roof',cutType:'slope cut',edges:['bottom','right'],
@@ -7901,13 +8621,15 @@ function wallPanelLayout(state){
      points:[{x:0,y:0},{x:installedWidthInches,y:0},{x:installedWidthInches,y:rise}]});
    }
    panels.push({id:`${wall.id}:panel-${i+1}`,stripNumber:i+1,startFeet:start,endFeet:end,installedWidthInches,
-    rawLengthInches,profilePoints,cutouts,cutReview:profileNeedsReview||overlapping.some(o=>unfit.has(o)),a:at(start),b:at(end),height,cells});
+    rawLengthInches,profilePoints,cutouts,cutReview:profileNeedsReview||overlapping.some(o=>unfit.has(o)),a:at(start),b:at(end),height,
+    ...(band?{baseHeightFeet:band}:{}),cells:strip});
   }
   standardizePanelLengths(panels,{enabled:state.settings?.groupPanelLengths===true,maxLengthFeet:settings.maxLength});
-  const cells=wallCells(wall),area=cells.reduce((sum,c)=>sum+(c.right-c.left)*(c.top-c.bottom),0);
-  rows.push({...wall,edge:index+1,cutReview:profileNeedsReview||unfit.size>0,panels,count:panels.length,length:panels.reduce((n,p)=>Math.max(n,p.length),0),area,cells});
+  rows.push({...wall,edge:index+1,cutReview:profileNeedsReview||unfit.size>0,panels,count:panels.length,length:panels.reduce((n,p)=>Math.max(n,p.length),0),
+   area:cellArea(cells),cells,masonryCells,masonryArea:cellArea(masonryCells)});
  }
  return {settings,rows,count:rows.reduce((n,r)=>n+r.count,0),area:rows.reduce((n,r)=>n+r.area,0),
+  masonryArea:rows.reduce((n,r)=>n+r.masonryArea,0),
   orderArea:rows.reduce((n,r)=>n+r.panels.reduce((sum,p)=>sum+p.length*settings.width/12,0),0),
   oversize:rows.reduce((n,r)=>n+r.panels.filter(p=>p.oversize).length,0)};
 }
@@ -7975,6 +8697,7 @@ function roofWallProfile(wall, faces) {
 
 function getWalls(state){
  const walls=[],roofData=new Map(),byId=new Map((state.faces||[]).map(f=>[f.id,f]));
+ const finishes=new Map((state.wallFinishes||[]).map(f=>[f.wallId,f]));
  const parts=state.building?.parts||(state.building?.footprint?[state.building]:[]);
  for(const [i,part] of parts.entries()){
   let roofs;
@@ -7997,6 +8720,7 @@ function getWalls(state){
  return walls.map(({roofs,...wall})=>{
   const a=project(wall.a,state.origin),b=project(wall.b,state.origin);
   const result={...wall,a,b,widthFeet:distance(a,b)/FT,openings:(state.wallOpenings||[]).filter(o=>o.wallId===wall.id)};
+  if(finishes.has(wall.id))result.finish=finishes.get(wall.id);
   if(roofs&&result.widthFeet>0)result.profile=roofWallProfile(result,roofs);
   return result;
  });
@@ -8105,17 +8829,36 @@ function openingRoofCrossings(opening,left,right,roofLeft,roofRight){
  return crossings;
 }
 
-// Split at roof kinks, jambs and roof/opening crossings. Both bounds vary
-// linearly per cell, so their averages give the exact area over this span.
 function wallCells(wall,start=0,end=wall.widthFeet){
- const cells=[];
+ return splitWallCells(wall,start,end,0).siding;
+}
+
+// Feet above the finished floor. A null height covers the whole wall to
+// its roof line. The original wallCells still gives the entire net wall.
+function wallFinishCells(wall,start=0,end=wall.widthFeet){
+ const finish=wall.finish;
+ if(finish?.material!=='masonry')return splitWallCells(wall,start,end,0);
+ if(finish.height===null)return {siding:[],masonry:wallCells(wall,start,end)};
+ return splitWallCells(wall,start,end,finish.height);
+}
+
+// Split at roof kinks, jambs and crossings of the roof or opening heads
+// with the top of the masonry. Heights vary linearly between breaks, so
+// the cell averages give exact areas and each opening is deducted once.
+function splitWallCells(wall,start,end,band){
+ const siding=[],masonry=[];
  for(const seg of wallSpans(wall)){
   const lo=Math.max(seg.left,start),hi=Math.min(seg.right,end);if(hi-lo<1e-8)continue;
   const holes=wall.openings.filter(o=>o.offset<hi&&o.offset+o.width>lo).sort((a,b)=>a.sill-b.sill);
   const breaks=new Set([lo,hi]);
+  const splitBand=(left,right,h0,h1)=>{
+   if((h0-band)*(h1-band)<0)breaks.add(left+(right-left)*(band-h0)/(h1-h0));
+  };
+  if(band)splitBand(lo,hi,topAt(seg,lo),topAt(seg,hi));
   for(const o of holes){
    for(const x of [o.offset,o.offset+o.width])if(x>lo&&x<hi)breaks.add(x);
    const left=Math.max(lo,o.offset),right=Math.min(hi,o.offset+o.width);
+   if(band)splitBand(left,right,openingHeadAt(o,left),openingHeadAt(o,right));
    for(const x of openingRoofCrossings(o,left,right,topAt(seg,left),topAt(seg,right)))breaks.add(x);
   }
   const xs=[...breaks].sort((a,b)=>a-b);
@@ -8124,11 +8867,17 @@ function wallCells(wall,start=0,end=wall.widthFeet){
    const h0=topAt(seg,left),h1=topAt(seg,right);
    let bottomLeft=wall.infill?wall.baseHeight+left*wall.baseSlope:0;
    let bottomRight=wall.infill?wall.baseHeight+right*wall.baseSlope:0;
-   const add=cap=>{
-    const topLeft=Math.max(bottomLeft,Math.min(h0,cap)),topRight=Math.max(bottomRight,Math.min(h1,cap));
+   const put=(cells,bottomLeft,bottomRight,topLeft,topRight)=>{
     if(Math.max(topLeft-bottomLeft,topRight-bottomRight)<=1e-8)return;
     cells.push({left,right,bottomLeft,bottomRight,bottom:(bottomLeft+bottomRight)/2,
      top:(topLeft+topRight)/2,topLeft,topRight});
+   };
+   const add=cap=>{
+    const topLeft=Math.max(bottomLeft,Math.min(h0,cap)),topRight=Math.max(bottomRight,Math.min(h1,cap));
+    if(!band)return put(siding,bottomLeft,bottomRight,topLeft,topRight);
+    const l=Math.max(bottomLeft,Math.min(topLeft,band)),r=Math.max(bottomRight,Math.min(topRight,band));
+    put(masonry,bottomLeft,bottomRight,l,r);
+    put(siding,l,r,topLeft,topRight);
    };
    for(const o of holes)if(mid>o.offset&&mid<o.offset+o.width){
     add(o.sill);
@@ -8138,7 +8887,7 @@ function wallCells(wall,start=0,end=wall.widthFeet){
    add(Infinity);
   }
  }
- return cells;
+ return {siding,masonry};
 }
 function wallPoint(wall,x,z){const t=x/wall.widthFeet;return {x:wall.a.x+(wall.b.x-wall.a.x)*t,y:z*FT,z:-(wall.a.y+(wall.b.y-wall.a.y)*t)}}
 
@@ -8169,7 +8918,7 @@ function wallPanelSeams(row) {
  return lines;
 }
 
-return {getWalls,gableInfills,wallBlankHeight,openingHeadAt,openingCorners,wallCellCorners,validateOpening,openingRoofCrossings,wallCells,wallPoint,wallPanelSeams};
+return {getWalls,gableInfills,wallBlankHeight,openingHeadAt,openingCorners,wallCellCorners,validateOpening,openingRoofCrossings,wallCells,wallFinishCells,wallPoint,wallPanelSeams};
 };
 // A separate renderer keeps the current model, camera, selection and on-screen
 // size untouched. The five photographs face the same directions on any device.
@@ -8317,6 +9066,13 @@ function drawWallPages(ctx,schedule) {
   const edge=X(row.widthFeet);
   rect(40,123,532,225,C.faint);
 
+  for(const c of row.masonryCells||[]){
+   const a=X(c.left),b=X(c.right),al=Y(c.bottomLeft),bl=Y(c.bottomRight);
+   const ah=Y(c.topLeft),bh=Y(c.topRight);
+   polygon([[a,al],[b,bl],[b,bh],[a,ah]],'#D7C3A8','#D7C3A8',.2);
+   line(a,ah,b,bh,'#816D5A',.65);
+   line(a,al,b,bl,'#816D5A',.65);
+  }
   // A seam stops at the window or door. A cropped or invalid opening cannot
   // extend the vector diagram beyond the installed siding.
   for(const p of row.panels){
@@ -8472,13 +9228,17 @@ function drawWallPages(ctx,schedule) {
   do{
    const tag='W'+String(index+1).padStart(2,'0');
    page('Wall panels   /   '+tag+(part?'   /   Continued '+(part+1):''),row.name);
-   txt(material,40,103,10,{color:C.teal,bold:true,maxWidth:532});
+   const finish=row.finish?(row.finish.height?'Masonry base to '+feet(row.finish.height)+'   /   Siding above   /   '+wall.name+'   /   '+wall.settings.width+'" coverage':'Full-height masonry   /   No siding panels') : material;
+   txt(finish,40,103,10,{color:C.teal,bold:true,maxWidth:532});
    if(!part){elevation(row);quantities(row);}
    const y=part?127:415;
-   heading(y);
+   if(row.panels.length)heading(y);
    const capacity=part?35:15;
    const chunk=rows.slice(offset,offset+capacity*2);
-   if(!chunk.length)txt('No siding remains on this wall after deducting openings.',40,y+32,10);
+   if(!chunk.length){
+    txt(row.masonryArea?'Masonry covers the wall. No siding is included in the order.':'No siding remains on this wall after deducting openings.',40,y+4,10);
+    if(!part)openingSummary(row,y+38);
+   }
    else if(chunk.length<=10){
     const end=orderTable(chunk,40,y+23,532);
     if(!part)openingSummary(row,end+17);
@@ -8491,8 +9251,8 @@ function drawWallPages(ctx,schedule) {
    part++;
    if(warnings.length)txt(warnings.join('   /   '),40,681,9.5,{bold:true,color:C.alert,maxWidth:532});
    line(40,698,572,698,C.rule,.7);
-   txt(row.infill?'Read strips from left to right. This infill fits above the lower roof. Check both sloped edges.':'Read strips from left to right. The order includes full-height blanks before opening cuts.',40,705,9.3,{color:C.muted,maxWidth:532});
-   txt(row.infill?'The elevation heights start at floor level. Strip dimensions start at each blank’s low corner.':'"With cuts" counts panels crossing a door or window. Verify top slopes and opening sizes on site.',40,718,9.3,{color:C.muted,maxWidth:532});
+   txt(row.masonryArea?'Tan areas show masonry. '+num(row.masonryArea,1)+' sq ft after openings is excluded from the siding estimate.':row.infill?'Read strips from left to right. This infill fits above the lower roof. Check both sloped edges.':'Read strips from left to right. The order includes full-height blanks before opening cuts.',40,705,9.3,{color:C.muted,maxWidth:532});
+   txt(row.masonryArea?'Verify the finish against elevations. Measure siding from the top of masonry where applicable.':row.infill?'The elevation heights start at floor level. Strip dimensions start at each blank’s low corner.':'"With cuts" counts panels crossing a door or window. Verify top slopes and opening sizes on site.',40,718,9.3,{color:C.muted,maxWidth:532});
   }while(offset<rows.length);
  }
 }
@@ -8662,7 +9422,7 @@ async function buildProjectFile(input,mode,includePlans,progress){
   line(40,616,572,616);
   tag('PROJECT GUIDE',40,631);
   const stepped=state.building?.parts?.some(p=>p.stepped);
-  wrap(stepped?'Exterior estimate. Verify roof returns, porch heights, openings and infill. Siding covers all walls including any masonry areas. Confirm product specifications before ordering.':'Planning estimate. Verify opening locations, roof dimensions, allowances and trim with the installer and fabricator before ordering.',40,704,530,9.6,{color:C.muted});
+  wrap(layout.masonryArea?'Exterior estimate. '+num(layout.masonryArea,1)+' sq ft of masonry excluded from siding. Check wall transitions, roof returns, porch heights, openings and infill before ordering.':stepped?'Exterior estimate. Verify returns, porch heights, openings and infill. No masonry is deducted. Confirm wall finishes and product specifications before ordering.':'Planning estimate. Verify opening locations, roof dimensions, allowances and trim with the installer and fabricator before ordering.',40,704,530,9.6,{color:C.muted});
   if(editable)txt('Open this PDF in Taylor Metal Roof Planner to edit the included model and panel settings.',40,732,9.5,{color:C.teal,bold:true,maxWidth:530});
  }
  function viewPage(){
@@ -8681,7 +9441,7 @@ async function buildProjectFile(input,mode,includePlans,progress){
    y=row(y,[i?'Net siding':'Sloped roof',num(i?layout.area:summary.surface),num(i?layout.orderArea:summary.orderArea),feet(lengths.reduce((m,v)=>Math.max(m,v),0))],w,{right,shade:i===0,h:26});
   }
   line(40,y,572,y);
-  y=wrap('The siding area excludes doors and windows. The order uses full-height wall blanks. Roof blanks include slope and the entered end allowance.',40,y+14,532,10.2,{color:C.muted});
+  y=wrap((layout.masonryArea?num(layout.masonryArea,1)+' sq ft of masonry excluded. ':'')+'Net siding excludes openings. Blanks start at the floor or above masonry. Roof blanks include slope and end allowance.',40,y+14,532,10.2,{color:C.muted});
   y=wrap('Model views are illustrative. Surface colors vary with lighting, and the drawings govern details omitted from the 3D model.',40,y+12,532,10.2,{color:C.muted});
   const warnings=[summary.oversize?summary.oversize+' roof panels':'',layout.oversize?layout.oversize+' wall panels':''].filter(Boolean);
   if(warnings.length)wrap(warnings.join(' and ')+' exceed the current length limits. Review before ordering.',40,y+10,532,10,{color:C.alert,bold:true});
@@ -8756,14 +9516,14 @@ async function buildProjectFile(input,mode,includePlans,progress){
    y=wrap('Shared edges count once. Edge lengths are not trim order quantities.'+(edges.Unlabeled?' Confirm the unlabeled edges before ordering.':''),40,y+9,530,9.8,{color:C.muted})+15;
   }
   if(y<650&&wall.qty){
-   line(40,y,572,y);tag('SIDING',40,y+14);body(wall.qty+' wall panels are listed separately by wall with full-height order lengths.',40,y+33);
+   line(40,y,572,y);tag('SIDING',40,y+14);body(wall.qty+' siding panels are listed by wall. Check the start height on each elevation.',40,y+33);
   }
  }
  function drawNotes(){
   const parts=state.building?.parts||[];
   const notes=[...new Set(parts.flatMap(p=>p.planSource?.notes||[]))];
   const details=trim.totals||[],warnings=trim.warnings||[];
-  if(!notes.length&&!details.length&&!warnings.length&&!wall.qty)return;
+  if(!notes.length&&!details.length&&!warnings.length&&!wall.qty&&!layout.masonryArea)return;
   page('Field review','Materials and field checks');
   let y=102;
   const space=n=>{if(y+n>730){page('Field review','Field checks, continued');y=105;}};
@@ -8777,7 +9537,7 @@ async function buildProjectFile(input,mode,includePlans,progress){
    }
    y+=8;
   }
-  if(wall.qty){
+  if(wall.qty||layout.masonryArea){
    section('WALL PANEL TOTALS');
    const widths=[197,65,89,91,90],right=[1,2,3,4];
    const head=()=>{y=row(y,['Wall','Qty','Net sq ft','Blank sq ft','Linear ft'],widths,{head:true,right});};
@@ -8789,6 +9549,11 @@ async function buildProjectFile(input,mode,includePlans,progress){
    }
    space(30);line(40,y,572,y);y=row(y,['All walls',wall.qty,num(layout.area),num(layout.orderArea),num(totalFeet(wall))],widths,{right,strong:[0,1,2,3,4],h:24})+16;
   }
+  if(layout.masonryArea){
+   section('MASONRY EXCLUDED FROM SIDING');
+   paragraph(num(layout.masonryArea,1)+' sq ft net masonry after deducting openings. Verify transitions and concealed areas.');
+   for(const r of layout.rows.filter(r=>r.masonryArea))paragraph(r.name+'   /   '+num(r.masonryArea,1)+' sq ft   /   '+(r.finish.height?'up to '+feet(r.finish.height)+' above floor':'entire wall'));
+  }
   if(details.length){
    section('TRIM   /   '+trim.settings.stockLength+' FT STOCK');
    const w=[225,85,106,116],right=[1,2,3];
@@ -8799,7 +9564,7 @@ async function buildProjectFile(input,mode,includePlans,progress){
   }else paragraph('Trim is not included in these panel quantities. Verify trim locations, hems, laps and allowances separately.');
   for(const w of warnings)paragraph(w,C.alert);
   for(const r of layout.rows)if(r.cutReview)paragraph('Review '+r.name+' before ordering. Check the wall profile and openings.',C.alert);
-  if(notes.length){y+=8;section('SOURCE DRAWINGS AND MODEL ASSUMPTIONS');for(const t of notes)paragraph(t);}
+  if(notes.length){y+=8;section('ORIGINAL IMPORT ASSUMPTIONS   /   CHECK AGAINST CURRENT MODEL');for(const t of notes)paragraph(t);}
   if(y>625)space(110);
   y+=8;line(40,y,572,y);y+=14;
   section('BEFORE ORDERING');
@@ -8846,7 +9611,7 @@ async function buildProjectFile(input,mode,includePlans,progress){
     const first=list[0].p.stripNumber,last=list.at(-1).p.stripNumber;
     tag((first===last?'STRIP '+first:'STRIPS '+first+'-'+last)+'    /    ALL DIMENSIONS IN INCHES',40,101);
     txt('Sheet '+(i+1)+' of '+layouts.length,572,101,9,{align:'right',color:C.muted});
-    wrap(r.infill?'Start at the low corner of each strip. Top and base heights at left and right are measured from that corner. Check the sloped lower cut and flashing clearance on site.':'Measure from the lower left of each installed strip. X is the offset from the left edge. Sill and head are heights above the base. L and R identify the two ends of the strip or opening.',40,119,532,9.6,{color:C.muted});
+    wrap(r.finish?.height?'Siding starts at the top of masonry, '+feet(r.finish.height)+' above the floor. Measure all heights from this base and X offsets from the left edge of the strip.':r.infill?'Start at the low corner of each strip. Top and base heights at left and right are measured from that corner. Check the sloped lower cut and flashing clearance on site.':'Measure from the lower left of each installed strip. X is the offset from the left edge. Sill and head are heights above the base. L and R identify the two ends of the strip or opening.',40,119,532,9.6,{color:C.muted});
     const widths=[39,44,57,57,87,44,44,44,58,58],right=[1,2,3,5,6,7,8,9];
     const lineHeight=Math.min(20,518/list.reduce((sum,g)=>sum+g.rows.length,0));
     const fields=r.infill?['Cut','X left','X right','Low','Base L','Base R']:['Opening','X left','X right','Sill','Head L','Head R'];
@@ -8904,7 +9669,7 @@ async function buildProjectFile(input,mode,includePlans,progress){
   if(opt.measurements)section('Roof plan',roofPlan);
   if(opt.material){
    section('Order quantities',()=>{drawOrders();drawNotes();});
-   if(wall.qty)section('Wall elevations',()=>drawWallPages(ctx,schedule));
+   if(wall.qty||layout.masonryArea)section('Wall elevations',()=>drawWallPages(ctx,schedule));
    if(wall.qty&&opt.panels)section('Strip details',drawStripDetails);
   }
  }

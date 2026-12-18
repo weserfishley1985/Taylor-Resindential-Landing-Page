@@ -4,7 +4,7 @@ import {wallPanelDefaults} from './wall-panels.mjs';
 import {getWalls,validateOpening} from './walls.mjs';
 import {trimDefaults,readTrimSettings} from './roof-trim.mjs';
 
-export const PROJECT_VERSION=12;
+export const PROJECT_VERSION=13;
 export const EDGE_TYPES=['Unlabeled','Ridge','Hip','Valley','Rake','Eave','Flashing'];
 export const REPORT_EDGE_TYPES=['Ridge','Hip','Valley','Rake','Eave'];
 const FACE_TYPES=['Main roof','Dormer','Porch','Garage'];
@@ -13,7 +13,7 @@ const finite=(value,min,max,name)=>{const number=Number(value);if(!Number.isFini
 const id=(value,prefix,index,used)=>{let next=cleanText(value,100);if(!next||used.has(next))next=`${prefix}-${index+1}-${Math.random().toString(36).slice(2,10)}`;used.add(next);return next};
 
 export function createProjectState(){
- return {version:PROJECT_VERSION,trim:{...trimDefaults},address:'',origin:{lat:44.9385,lng:-123.0303},outlines:[],faces:[],building:null,walls:[],wallOpenings:[],settings:{groupPanelLengths:true,width:16,maxLength:32,allowance:0,color:'#477785',autoSnap:true,snapTolerance:6,gridSnap:true},materials:{panelType:'Standing seam',gauge:'26 ga',colorName:'Slate blue'},customer:{name:'',company:'',phone:'',email:''},quote:{projectName:'',number:'',date:new Date().toISOString().slice(0,10),validUntil:'',taxRate:0,materialPricePerSqFt:0,trimPrices:{Ridge:0,Hip:0,Valley:0,Rake:0,Eave:0},accessories:[],notes:''},panelOverrides:[],ui:{step:1,view:'map',showPanels:false,selectedFaceId:null,selectedOutlineId:null,selectedEdge:null,map:null,camera:null}};
+ return {version:PROJECT_VERSION,trim:{...trimDefaults},address:'',origin:{lat:44.9385,lng:-123.0303},outlines:[],faces:[],building:null,walls:[],wallOpenings:[],wallFinishes:[],settings:{groupPanelLengths:true,width:16,maxLength:32,allowance:0,color:'#477785',autoSnap:true,snapTolerance:6,gridSnap:true},materials:{panelType:'Standing seam',gauge:'26 ga',colorName:'Slate blue'},customer:{name:'',company:'',phone:'',email:''},quote:{projectName:'',number:'',date:new Date().toISOString().slice(0,10),validUntil:'',taxRate:0,materialPricePerSqFt:0,trimPrices:{Ridge:0,Hip:0,Valley:0,Rake:0,Eave:0},accessories:[],notes:''},panelOverrides:[],ui:{step:1,view:'map',showPanels:false,selectedFaceId:null,selectedOutlineId:null,selectedEdge:null,map:null,camera:null}};
 }
 
 export function snapshotProject(state,ui={}){
@@ -23,9 +23,37 @@ export function snapshotProject(state,ui={}){
  return copy;
 }
 
+// Only a single full wall or horizontal band is supported per exterior
+// wall. Heights are feet from the floor, clipped at the current roof.
+function readWallFinishes(raw,allWalls){
+ if(raw.version<13||raw.wallFinishes===undefined)return [];
+ const finishes=raw.wallFinishes;
+ if(!Array.isArray(finishes)||finishes.length>allWalls.length)throw Error('Invalid wall finishes. Use one finish per wall.');
+ if(!finishes.length)return [];
+ const counts=new Map(),seen=new Set();
+ for(const wall of allWalls)counts.set(wall.id,(counts.get(wall.id)||0)+1);
+ // Older standalone walls can have duplicate IDs that the reader repairs.
+ // A finish referring to such an ID cannot be unambiguously assigned.
+ const originalIds=new Set();
+ for(const wall of raw.walls||[]){
+  const key=cleanText(wall.id,100);
+  if(originalIds.has(key))counts.set(key,2);
+  originalIds.add(key);
+ }
+ return Array.from(finishes,entry=>{
+  if(entry?.material!=='masonry')throw Error('Invalid wall finish material');
+  const {wallId,material,height}=entry;
+  if(!counts.has(wallId))throw Error('Wall finish references a missing wall');
+  if(seen.has(wallId)||counts.get(wallId)!==1)throw Error('Duplicate wall finish or ambiguous wall identifier');
+  seen.add(wallId);
+  if(height!==null&&(!Number.isFinite(height)||height<=0||height>200))throw Error('Invalid masonry height. Enter a positive height up to 200 ft or choose the full wall.');
+  return {wallId,material,height};
+ });
+}
+
 export function parseProject(input){
  const raw=typeof input==='string'?JSON.parse(input):structuredClone(input);
- if(!raw||![2,3,4,5,6,7,8,9,10,11,12].includes(raw.version)||!Array.isArray(raw.faces))throw Error('Unsupported or missing project-file version');
+ if(!raw||![2,3,4,5,6,7,8,9,10,11,12,13].includes(raw.version)||!Array.isArray(raw.faces))throw Error('Unsupported or missing project-file version');
  if(raw.faces.length>100)throw Error('Project has too many roof planes');
  const origin={lat:finite(raw.origin?.lat,-85,85,'project latitude'),lng:finite(raw.origin?.lng,-180,180,'project longitude')};
  const validatePoints=(points,label)=>{
@@ -122,6 +150,7 @@ export function parseProject(input){
  const wallIds=new Set(),walls=(raw.walls||[]).map((wall,i)=>({id:id(wall.id,'wall',i,wallIds),name:cleanText(wall.name,80)||'Wall',height:finite(wall.height,1,200,'wall height'),a:point(wall.a),b:point(wall.b)}));
  if(raw.wallOpenings!==undefined&&(!Array.isArray(raw.wallOpenings)||raw.wallOpenings.length>200))throw Error('Invalid wall openings');
  const wallOpenings=[],allWalls=getWalls({building,walls,origin,faces});
+ const wallFinishes=readWallFinishes(raw,allWalls);
  for(const wall of allWalls.filter(w=>walls.some(x=>x.id===w.id)))if(wall.widthFeet<.99||wall.widthFeet>500.01)throw Error('Invalid standalone wall length');
  for(const o of raw.wallOpenings||[]){
   const wall=allWalls.find(w=>w.id===o.wallId);
@@ -149,5 +178,5 @@ export function parseProject(input){
   if(pan)wallPanels.panStyle=pan.id;
  }
  if(sourceWall.colorName)wallPanels.colorName=cleanText(sourceWall.colorName,60);
- return {trim,walls,wallOpenings,wallPanels,version:PROJECT_VERSION,address:cleanText(raw.address,300),origin,outlines,faces,building,settings:cleanSettings,materials,customer,quote,panelOverrides:Array.isArray(raw.panelOverrides)?structuredClone(raw.panelOverrides.slice(0,500)):[],ui};
+ return {trim,walls,wallOpenings,wallFinishes,wallPanels,version:PROJECT_VERSION,address:cleanText(raw.address,300),origin,outlines,faces,building,settings:cleanSettings,materials,customer,quote,panelOverrides:Array.isArray(raw.panelOverrides)?structuredClone(raw.panelOverrides.slice(0,500)):[],ui};
 }

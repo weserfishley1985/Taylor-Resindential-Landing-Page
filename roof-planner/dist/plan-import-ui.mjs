@@ -150,7 +150,7 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
   roofDetails.append(el('summary','Roof dimensions and heights'),roofList);
   layoutBox.append(layoutLabel,roofDetails);
   review.append(layoutBox);
-  let shedLayout=null;
+  let shedLayout=null,finishes=[],returnSource=null;
   const destination=field(review,'Project destination','text',[
     ['append','Add at the current map center'],['new','Start a new project (Undo restores the current project)']
   ]);
@@ -188,7 +188,7 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     releaseSource();activeFile=null;savedExample=null;openExample.hidden=true;rows=[];notes=[];rowsArea.replaceChildren();evidenceList.replaceChildren();pagePicker.replaceChildren();
     file.parentElement.hidden=false;changeFile.hidden=true;
     modelInfo.hidden=true;body.classList.remove('pi-report');calibrate.hidden=false;
-    shedLayout=null;layoutBox.hidden=true;includeLayout.checked=false;
+    shedLayout=null;finishes=[];returnSource=null;layoutBox.hidden=true;includeLayout.checked=false;
     roofDetails.open=false;roofList.replaceChildren();openingsBox.open=true;
     for(const input of Object.values(inputs)) {input.disabled=false;input.value='';input.title='';input.classList.remove('pi-missing');}
     sideField.value='';spanField.value='';heightField.value='';pageNumber=1;reviewReady=false;matched=false;
@@ -223,6 +223,8 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
   }
   includeLayout.addEventListener('change',syncLayout);
   function populate(result,filename) {
+    finishes=result.ready?.finishes||[];
+    returnSource=result.ready?.returns?.length?result.ready:null;
     destination.value=result.newProject?'new':'append';
     rows=[];rowsArea.replaceChildren();
     const values=result.values||result;
@@ -472,7 +474,7 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     formError.textContent='';
     try{
       if(!reviewed.checked)throw Error('Check the dimensions and openings, then select the review checkbox.');
-      const result={newProject:destination.value==='new',fileName:activeFile.name,notes:[...notes],openings:[]};
+      const result={newProject:destination.value==='new',fileName:activeFile.name,notes:[...notes],openings:[],finishes};
       if(shedLayout && includeLayout.checked) {
         result.shedLayout={overhang:shedLayout.overhang,canopies:shedLayout.canopies};
       }
@@ -493,6 +495,15 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
       }
       if(shedLayout && !includeLayout.checked) {
         result.notes=['The simple footprint was selected. Check dimensions and opening positions against the drawing.'];
+      }
+      if(returnSource){
+        if(['roof','width','depth','ridge'].every(k=>result[k]===returnSource[k])){
+          result.returns=returnSource.returns;
+          result.roofLayout=returnSource.roofLayout;
+        }else{
+          result.notes=result.notes.filter(s=>!s.includes(' · Return '));
+          result.notes.unshift('The roof dimensions changed. Recheck the original gable returns. They were omitted.');
+        }
       }
       onBuild(result);
       dialog.close('built');

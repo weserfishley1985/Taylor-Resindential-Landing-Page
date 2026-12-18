@@ -1,3 +1,4 @@
+import {wallCellCorners,wallPanelSeams} from './walls.mjs';
 const xml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const measure = value => Number.isFinite(value) ? String(Number(value.toFixed(3))) : '—';
 const inches = value => measure(value)+'″';
@@ -25,6 +26,42 @@ function sourceNotes(state,row) {
 
 function orderBasis(state,settings) {
   return (state.settings?.groupPanelLengths?'Length grouping enabled. Required blanks within 1″ on this wall can share an order length. ':'Length grouping off. ')+'Maximum order length '+feet(settings.maxLength)+'.';
+}
+
+function finishNote(row) {
+  if(!row.finish)return '';
+  const extent=row.finish.height===null?'Full-height masonry':'Masonry up to '+feet(row.finish.height)+' above the floor';
+  const datum=row.panels.length?' Measure strip heights and vertical cut coordinates from the top of the masonry.':' No siding strips on this wall.';
+  return extent+' · '+measure(row.masonryArea)+' sq ft excluded from siding.'+datum;
+}
+
+function wallBasis(row,state,settings) {
+  const panels=row.panels.length?basis+' '+orderBasis(state,settings):'';
+  return [finishNote(row),panels].filter(Boolean).join(' ');
+}
+
+// A material key uses the installed cells on each side of the transition.
+// This also gives a useful view when a whole wall has zero siding strips.
+function finishDiagram(row) {
+  if(!row.finish||!row.masonryCells?.length)return '';
+  const peak=[...row.masonryCells,...row.cells].reduce((h,c)=>Math.max(h,c.topLeft,c.topRight),0);
+  const scale=Math.min(492/row.widthFeet,132/peak);
+  const left=270-row.widthFeet*scale/2;
+  const shape=(cells,fill)=>{
+    const path=cells.map(cell=>wallCellCorners(cell).map(([x,z],i)=>(i?'L':'M')+
+      (left+x*scale).toFixed(2)+' '+(144-z*scale).toFixed(2)).join(' ')+'Z').join(' ');
+    return '<path fill="'+fill+'" d="'+path+'"/>';
+  };
+  const key=(x,fill,label)=>'<rect x="'+x+'" y="158" width="26" height="14" fill="'+fill+'"/>'+
+    '<text x="'+(x+33)+'" y="170" font-size="14" fill="#1c3542">'+label+'</text>';
+  const stone='url(#ws-stone)',siding='#bad9de';
+  const seams=row.panels.length>500?'':wallPanelSeams(row).map(s=>
+    'M'+(left+s.station*scale).toFixed(2)+' '+(144-s.top*scale).toFixed(2)+'V'+(144-s.bottom*scale).toFixed(2)).join(' ');
+  return '<svg class="ws-figure" role="img" aria-label="'+xml('Wall finishes from wall start to wall end. '+finishNote(row))+'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 185">'+
+    '<defs><pattern id="ws-stone" width="18" height="8" patternUnits="userSpaceOnUse"><rect width="18" height="8" fill="#D7C3A8"/><path d="M0 1H18M0 5H18M4 1V5M13 5V9M13 0V1" stroke="#816D5A" stroke-width=".75"/></pattern></defs>'+
+    shape(row.masonryCells,stone)+shape(row.cells,siding)+'<path d="'+seams+'" stroke="#17475b" stroke-width=".75"/>'+
+    key(row.cells.length?140:218,stone,'Masonry')+
+    (row.cells.length?key(288,siding,'Siding'):'')+'</svg>';
 }
 
 function blankGroups(panels) {
@@ -84,6 +121,7 @@ function panelDetails(row,panel,settings) {
     ['Required length including allowance',inches(panel.rawLengthInches)],
     ['Total end allowance',inches(settings.allowance)]
   ];
+  if(row.finish?.height)data.push(['Strip base above floor',feet(row.finish.height)],['Vertical cut reference','Top of masonry']);
   const stats='<dl class="ws-data">'+data.map(([label,value])=>'<div><dt>'+xml(label)+'</dt><dd>'+xml(value)+'</dd></div>').join('')+'</dl>';
   const warnings=[];
   if(panel.oversize)warnings.push('Over maximum panel length of '+feet(settings.maxLength)+'. Review before ordering.');
@@ -118,7 +156,7 @@ export function wallCutsCsv(state,layout,row,panels=row.panels) {
     const values={'Record':name,'Project':project,'Wall':row.name,...fields};
     lines.push(headings.map(h=>values[h]??''));
   };
-  record('Basis',{'Notes':basis+' '+orderBasis(state,layout.settings)+((row.profile?.needsReview||row.cutReview)?' Provisional cuts; verify wall profile and openings.':'')});
+  record('Basis',{'Notes':wallBasis(row,state,layout.settings)+((row.profile?.needsReview||row.cutReview)?' Provisional cuts. Verify wall profile and openings.':'')});
   for(const note of sourceNotes(state,row))record('Drawing note',{'Notes':note});
   for(const [length,count] of blankGroups(panels))record('Order group',{'Quantity':count,'Order blank (in)':length,'Width coverage (in)':layout.settings.width});
   for(const p of panels){
@@ -140,9 +178,10 @@ export function printCutSheets(state,layout,row,panels) {
   const drawingNotes=notes.length?'<details open><summary>Drawing references for review</summary><ul>'+notes.map(note=>'<li>'+xml(note)+'</li>').join('')+'</ul></details>':'';
   const context=[state.customer?.name,state.address].filter(Boolean).map(xml).join(' · ');
   const groups=blankGroups(panels).map(([len,count])=>'<tr><td>'+inches(len)+'</td><td>'+count+'</td></tr>').join('');
-  const info=xml(row.name)+' · '+panels.length+' panels · '+inches(layout.settings.width)+' effective coverage · '+inches(layout.settings.allowance)+' total end allowance. '+orderBasis(state,layout.settings);
+  const info=xml(row.name)+' · '+panels.length+' panels'+(panels.length?' · '+inches(layout.settings.width)+' effective coverage · '+inches(layout.settings.allowance)+' total end allowance.':'');
+  const table=groups?'<table><thead><tr><th>Order length in this packet</th><th>Qty</th></tr></thead><tbody>'+groups+'</tbody></table>':'';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+xml(title)+'</title><style>'+css+
-    'body{color:#172e3b;margin:0 auto;max-width:740px;padding:20px}.wall-sheet .ws-figure{max-height:290px}main>section{break-before:page;page-break-before:always}p,li{orphans:3;widows:3}.ws-cut,.ws-data>div,svg{break-inside:avoid}.ws-cut{break-inside:auto}@page{margin:0.5in}@media print{body{padding:0;font-size:10pt}.wall-sheet{font-size:10pt}.wall-sheet .ws-figure{max-height:2.55in;print-color-adjust:exact}.ws-cut{font-size:9pt}.wall-sheet h3,.wall-sheet h4{break-after:avoid}}</style></head><body class="wall-sheet"><header><p>Taylor Metal Roof Planner</p><h1>Wall panel cut sheets</h1><h2>'+xml(title)+'</h2><p>'+context+'</p><p>'+info+'</p><p>'+xml(basis)+'</p>'+drawingNotes+'<table><thead><tr><th>Order length in this packet</th><th>Qty</th></tr></thead><tbody>'+groups+'</tbody></table></header><main>'+
+    'body{color:#172e3b;margin:0 auto;max-width:740px;padding:20px}.wall-sheet .ws-figure{max-height:290px}main>section{break-before:page;page-break-before:always}p,li{orphans:3;widows:3}.ws-cut,.ws-data>div,svg{break-inside:avoid}.ws-cut{break-inside:auto}@page{margin:0.5in}@media print{body{padding:0;font-size:10pt}.wall-sheet{font-size:10pt}.wall-sheet .ws-figure{max-height:2.55in;print-color-adjust:exact}.ws-cut{font-size:9pt}.wall-sheet h3,.wall-sheet h4{break-after:avoid}}</style></head><body class="wall-sheet"><header><p>Taylor Metal Roof Planner</p><h1>Wall panel cut sheets</h1><h2>'+xml(title)+'</h2><p>'+context+'</p><p>'+info+'</p><p>'+xml(wallBasis(row,state,layout.settings))+'</p>'+finishDiagram(row)+drawingNotes+table+'</header><main>'+
     panels.map(p=>'<section><p>'+xml(state.quote?.projectName||'Taylor Metal Roof Planner')+' · wall panel cut sheet</p>'+panelDetails(row,p,layout.settings)+'<p class="ws-note">'+xml(basis)+'</p></section>').join('')+'</main></body></html>';
 }
 function downloadCutFile(text,type,name) {
@@ -165,7 +204,8 @@ export function showWallCutSheets({state,layout,showDialog,wallId,offsetFeet}) {
   function control(label,input){const node=element('label',label);node.append(input);return node;}
   const wallSelect=element('select');wallSelect.className='ws-wall';
   layout.rows.forEach((row,index)=>{
-    const option=element('option',row.name+' · '+row.count+' panels');option.value=String(index);wallSelect.append(option);
+    const finish=row.finish?(row.finish.height===null?'Masonry':'Masonry base')+' · ':'';
+    const option=element('option',row.name+' · '+finish+row.count+' panels');option.value=String(index);wallSelect.append(option);
   });
   const status=element('p');status.className='ws-status';status.setAttribute('role','status');
   const orderSummary=element('details'),summaryTitle=element('summary','Order lengths for this wall'),summaryBody=element('div');
@@ -182,7 +222,8 @@ export function showWallCutSheets({state,layout,showDialog,wallId,offsetFeet}) {
   const go=button('Go',goToStrip);
   strip.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();goToStrip();}});
   navigation.append(prev,control('Strip number',strip),go,next);
-  const basisNote=element('p',basis+' '+orderBasis(state,layout.settings));basisNote.className='ws-note';
+  const basisNote=element('p');basisNote.className='ws-note';
+  const finishView=element('div');
   const panelContent=element('div');
   const exports=element('div'),batch=element('select');exports.className='ws-actions';
   const printOne=button('Print this strip',()=>printOrSave([row.panels[panelIndex]],true));
@@ -191,7 +232,7 @@ export function showWallCutSheets({state,layout,showDialog,wallId,offsetFeet}) {
   const csvButton=button('Download wall CSV',()=>downloadCsv(row.panels));
   const packetCsv=button('Download packet CSV',()=>downloadCsv(packet()));
   exports.append(printOne,control('Wall print packet',batch),printBatch,saveBatch,csvButton,packetCsv);
-  box.append(control('Wall',wallSelect),status,orderSummary,navigation,basisNote,panelContent,exports);
+  box.append(control('Wall',wallSelect),status,finishView,orderSummary,navigation,basisNote,panelContent,exports);
   let row,panelIndex=0;
   const safeName=value=>String(value).normalize('NFKC').replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,70).replace(/^-+|-+$/g,'')||'wall';
   const packet=()=>row.panels.slice(Number(batch.value)*batchSize,(Number(batch.value)+1)*batchSize);
@@ -236,7 +277,9 @@ export function showWallCutSheets({state,layout,showDialog,wallId,offsetFeet}) {
     row=layout.rows[index];wallSelect.value=String(index);
     summaryBody.replaceChildren();batch.replaceChildren();
     const groups=blankGroups(row.panels);
-    const summary=element('p',row.count+' installed panels · '+measure(row.area)+' sq ft net wall material.');summaryBody.append(summary);
+    finishView.innerHTML=finishDiagram(row);
+    basisNote.textContent=wallBasis(row,state,layout.settings);
+    const summary=element('p',row.count+' installed panels · '+measure(row.area)+' sq ft net siding.');summaryBody.append(summary);
     if(groups.length) {
       const table=element('table'),head=table.createTHead().insertRow(),body=table.createTBody();
       for(const name of ['Order blank','Quantity'])head.append(element('th',name));
@@ -250,8 +293,8 @@ export function showWallCutSheets({state,layout,showDialog,wallId,offsetFeet}) {
       option.value=String(start/batchSize);batch.append(option);
     }
     const hasPanels=Boolean(row.panels.length);
-    navigation.hidden=!hasPanels;exports.hidden=!hasPanels;basisNote.hidden=!hasPanels;panelContent.replaceChildren();
-    if(!hasPanels){status.textContent='This wall has no installed strips after its openings are deducted.';return;}
+    navigation.hidden=orderSummary.hidden=exports.hidden=basisNote.hidden=!hasPanels;panelContent.replaceChildren();
+    if(!hasPanels){status.textContent=finishNote(row)||'This wall has no installed strips after its openings are deducted.';return;}
     if(!Number.isFinite(station)){selectPanel(0);return;}
     const hit=row.panels.findIndex((p,i)=>station>=p.startFeet-1e-6 && (station<p.endFeet || i===row.panels.length-1&&station<=p.endFeet+1e-6));
     if(hit>=0){selectPanel(hit);return;}
@@ -260,7 +303,7 @@ export function showWallCutSheets({state,layout,showDialog,wallId,offsetFeet}) {
     status.textContent='There is no installed strip at that point. Showing the nearest installed strip on this wall.';
   }
   wallSelect.addEventListener('change',()=>changeWall(Number(wallSelect.value)));
-  const requested=wallId?layout.rows.findIndex(candidate=>candidate.id===wallId):0;
+  const requested=wallId?layout.rows.findIndex(candidate=>candidate.id===wallId):Math.max(0,layout.rows.findIndex(candidate=>candidate.panels.length));
   if(requested===-1){changeWall(0);status.textContent='The selected wall no longer exists. Choose another wall.';}
   else changeWall(requested,offsetFeet);
 }

@@ -3,13 +3,16 @@ import {panelSection,roofPanelSurface,wallPanelSurface,triangulatePanelFace} fro
 import {FT,planeData,project} from './geometry.mjs';
 import {wallPanelLayout} from './wall-panels.mjs';
 import {wallPoint,wallPanelSeams,wallCellCorners,openingCorners} from './walls.mjs';
+import {masonryTile} from './masonry-pattern.mjs';
 import {porchPostSides} from './porch-posts.mjs';
 import {roofTrimLayout} from './roof-trim.mjs';
 
+let viewerCount=0;
 // Compatibility preview for browsers where WebGL is disabled. It deliberately
 // uses the same geographic plane data as the WebGL renderer, but is an SVG
 // inspection view rather than a photorealistic renderer.
 export function createViewer(host){
+ const tileId='masonry-'+(++viewerCount);
  const homeAngle=Math.PI+.58,homeTilt=.46;
  let state,summary,showPanels,drag,down,moved=false,focusMode=false,anchor=null,view={target:{x:0,y:0,z:0},radius:40,theta:homeAngle,phi:.9,zoom:1,tilt:homeTilt};
  const projected=(x,y,z)=>{const c=Math.cos(view.theta),s=Math.sin(view.theta),rx=z*s-x*c,depth=x*s+z*c;return {x:rx,y:-depth*view.tilt-y,depth}};
@@ -46,7 +49,16 @@ export function createViewer(host){
   return cached;
  }
  function update(nextState,nextSummary,nextPanels,reset=false){cached=null;state=nextState;summary=nextSummary;showPanels=nextPanels;redraw(reset);}
- function redraw(reset=false){if(reset){view.zoom=1;anchor=null;}const width=host.clientWidth||900,height=host.clientHeight||560;
+ function redraw(reset=false){
+  if(reset){
+   view.zoom=1;anchor=null;
+   // Match the WebGL starting side for stepped exteriors. This keeps the
+   // front cladding visible past the projecting porch in the SVG preview.
+   if(state.building?.parts?.some(p=>p.stepped&&p.planSource)){
+    view.theta=Math.PI-.48;view.tilt=.35;
+   }
+  }
+  const width=host.clientWidth||900,height=host.clientHeight||560;
   const frameWidth=width*.84,frameHeight=height*.73;
   const svg=make('svg',{viewBox:'0 0 '+width+' '+height,preserveAspectRatio:'xMidYMid meet',role:'img','aria-label':'Compatibility 3D roof preview'}),all=[];
   const model=geometry(),faces=model.faces;
@@ -114,6 +126,27 @@ export function createViewer(host){
    }
   }
   const wallLayout=model.walls;
+  let tileDefs,wallNumber=0;
+  function masonryFill(row){
+   // Project wall-local inches through the same camera as the wall cells.
+   // A flat tint avoids aliasing for tiny and edge-on walls.
+   const a=point(row.a.x,0,-row.a.y),b=point(row.b.x,0,-row.b.y);
+   const u=scale/(row.widthFeet*12),dx=(b[0]-a[0])*u,dy=(b[1]-a[1])*u;
+   const dz=scale*FT/12;
+   if(Math.abs(dx)<.13||dz<.22)return '#C2AB8D';
+   if(!tileDefs){
+    tileDefs=make('defs');svg.append(tileDefs);
+    const {width,height,blocks,mortar}=masonryTile;
+    const tile=make('pattern',{id:tileId,patternUnits:'userSpaceOnUse',width,height});
+    tile.append(make('rect',{width,height,fill:mortar}));
+    for(const {x,y,w,h,color} of blocks)tile.append(make('rect',{x,y,width:w,height:h,fill:color}));
+    tileDefs.append(tile);
+   }
+   const id=tileId+'-'+(++wallNumber);
+   const matrix=[dx,dy,0,dz,a[0]*scale+tx,a[1]*scale+ty].join(' ');
+   tileDefs.append(make('pattern',{id,href:'#'+tileId,patternTransform:'matrix('+matrix+')'}));
+   return 'url(#'+id+')';
+  }
   const upperRoofs=new Set();
   if (faces.some(({row})=>row.face.independent)) {
    for (const part of state.building?.parts||[]) {
@@ -121,15 +154,21 @@ export function createViewer(host){
    }
   }
   for(const row of wallLayout.rows){
-   const heightFeet=row.cells.length?row.cells.reduce((v,c)=>Math.max(v,c.topLeft,c.topRight),0):row.height;
+   const peak=(v,c)=>Math.max(v,c.topLeft,c.topRight);
+   const heightFeet=(row.masonryCells||[]).reduce(peak,row.cells.reduce(peak,0))||row.height;
    const z=depth((row.a.x+row.b.x)/2,heightFeet*FT/2,-(row.a.y+row.b.y)/2);
    jobs.push({depth:z,draw:()=>{
-   function drawCell(cell,panel){
+   function drawCell(cell,panel,stone){
     const corners=wallCellCorners(cell);
     const points=corners.map(([x,z])=>{const p=wallPoint(row,x,z);return screen(point(p.x,p.y,p.z))});
     const attrs={'data-wall-cell':'true','data-wall-id':row.id,points:points.join(' '),fill:wallLayout.settings.show?wallLayout.settings.color:'#6f8f9a'};
+    if(stone){attrs.fill=stone;attrs['data-finish']='masonry';}
     if(panel)attrs['data-strip-center']=String((panel.startFeet+panel.endFeet)/2);
     svg.append(make('polygon',attrs));
+   }
+   if(row.masonryCells?.length){
+    const stone=masonryFill(row);
+    for(const cell of row.masonryCells)drawCell(cell,null,stone);
    }
    if(wallLayout.settings.show){
     for(const panel of row.panels)for(const cell of panel.cells)drawCell(cell,panel);

@@ -84,6 +84,7 @@ function modelSnapshot(source) {
     ...o,id:'opening-'+(i+1),wallId:wallIds.get(o.wallId)
   }));
 
+  const wallFinishes=(p.wallFinishes||[]).map(f=>({...f,wallId:wallIds.get(f.wallId)}));
   const {settings,wallPanels,trim,materials} = p;
   for (const option of [settings,wallPanels,trim]) {
     if (typeof option.color !== 'string') throw Error('Invalid color in embedded model.');
@@ -95,7 +96,7 @@ function modelSnapshot(source) {
   // Start from an allowlist. Omit customer records, planSource, panelOverrides,
   // dates, prices, notes, map state, camera and all previous selection keys.
   const clean = snapshotProject({
-    origin,faces,outlines,building,walls,wallOpenings,settings,wallPanels,trim,materials,
+    origin,faces,outlines,building,walls,wallOpenings,wallFinishes,settings,wallPanels,trim,materials,
     quote:{projectName:label(p.quote.projectName,'Roof project')}
   },{step:5,view:'three',showPanels:true,selectedFaceId:faces[0]?.id||null});
   return parseProject(clean);
@@ -116,7 +117,7 @@ export function readPortableModel(raw) {
     checkSize(raw);
     raw = JSON.parse(raw);
   } else if (raw && typeof raw==='object') checkSize(JSON.stringify(raw));
-  if (![11,PROJECT_VERSION].includes(raw?.version)) throw Error('Unsupported embedded model version.');
+  if (![11,12,PROJECT_VERSION].includes(raw?.version)) throw Error('Unsupported embedded model version.');
   // Reapply the same allowlist even if a third party supplied the attachment.
   return portableModel(raw);
 }

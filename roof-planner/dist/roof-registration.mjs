@@ -144,6 +144,9 @@ export function solveElevations(planes,levels){
     planes.reduce((n,p)=>n+p.points.length,0)>900)return null;
  const surfaces=planes.map(surface),joints=[];
  for(let i=0;i<planes.length;i++)for(let j=0;j<i;j++){
+  // A return under a rake shares the host's low corner only. Joining
+  // other apparent overlaps in plan would impose a false elevation.
+  if(planes[i].returnHost!=null||planes[j].returnHost!=null)continue;
   const a=planes[i].points,b=planes[j].points,s=surfaces[i],t=surfaces[j];
   for(let u=0;u<a.length;u++)for(let v=0;v<b.length;v++){
    const shared=commonEdge(a[u],next(a,u),b[v],next(b,v));
@@ -171,7 +174,12 @@ export function solveElevations(planes,levels){
  }
  const lower=[];
  for(const [i,face] of planes.entries()){
-  if(eaves[i]==null){
+  if(face.returnHost!=null){
+   const host=face.returnHost;
+   if(!Number.isInteger(host)||host<0||host>=i||planes[host].returnHost!=null||
+      planes[host].pitch!==face.pitch||lower.includes(host))return null;
+   eaves[i]=eaves[host];
+  }else if(eaves[i]==null){
    if(levels.lower==null||face.pitch>=planes[anchor].pitch||ridges.some(r=>r.i===i||r.j===i))return null;
    eaves[i]=levels.lower;lower.push(i);
   }
@@ -180,7 +188,7 @@ export function solveElevations(planes,levels){
  if(joints.some(({i,j,delta})=>!close(eaves[i]+delta,eaves[j],.12)))return null;
  const peaks=distinct(ridges.map(r=>eaves[r.i]+surfaces[r.i].peak));
  if(levels.ridges.length&&!levels.ridges.every(z=>peaks.some(h=>close(h,z,.25))||
-    planes.some((p,i)=>!lower.includes(i)&&close(z,eaves[i]+surfaces[i].peak,.25))))return null;
+    planes.some((p,i)=>p.returnHost==null&&!lower.includes(i)&&close(z,eaves[i]+surfaces[i].peak,.25))))return null;
  return {eaves,lower,peaks,mainPitch:planes[anchor].pitch};
 }
 export function describeRegistration(levels,shift,shell,roof,solution){

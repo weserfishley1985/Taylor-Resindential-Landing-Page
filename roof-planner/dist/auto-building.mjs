@@ -1,5 +1,6 @@
 // This path accepts only displayed sheets. No model attachments, project
 // identifiers, saved geometry, file hashes or network services are consulted.
+import {readWallFinishes} from './auto-finishes.mjs';
 import {recognizePlan} from './plan-recognition.mjs';
 import {readEnvelope} from './auto-envelope.mjs';
 import {detectRoofLayout} from './auto-roofs.mjs';
@@ -53,7 +54,7 @@ export async function analyzeBlueprint(doc,filename,{signal,onProgress}={}){
     throw Error('Select the original blueprint set. Use Open project or plans for a planner report.');
   // Multiple ratios can belong to different closed, arrow-marked roof faces.
   // Require supporting wall registration and elevation evidence before using them.
-  let networkError=false;
+  let networkError=false,returns;
   try{
     const draft=await readNetworkDraft(doc,filename,step);
     signal?.throwIfAborted();
@@ -76,6 +77,7 @@ export async function analyzeBlueprint(doc,filename,{signal,onProgress}={}){
     try{
       const envelope=await readEnvelope(doc,v,scan.frontSide);
       absorb(envelope);
+      returns=envelope.returns;
       if(envelope.conflict)scan.conflict=true;
     }catch{issues.push('Some drawn outlines could not be measured. Check the printed dimensions.');}
   }
@@ -116,6 +118,11 @@ export async function analyzeBlueprint(doc,filename,{signal,onProgress}={}){
     if(v.overhang!=null)review.roofLayout={overhang:v.overhang,canopies:[]};
     else issues.push('Overhangs were unclear. The roof ends at the wall line in this draft.');
   }
+  if(returns&&v.roofType==='gable'&&returns.ridge===v.ridge&&review.roofLayout&&v.pitch>0){
+    review.returns=returns.faces;
+    for(const [i,f] of returns.faces.entries())notes.unshift('Sheet '+returns.number+' · Return '+(i+1)+' · '+f.side+
+      ' · '+Number((f.depth*12).toFixed(1))+' in run. Pitch and eave estimated from matching gable miter. Check exposure and flashing.');
+  }
   step('Fitting doors and windows to the exterior walls…');
   let frames=raster?.values?.width?raster:null;
   if(!frames){
@@ -130,6 +137,9 @@ export async function analyzeBlueprint(doc,filename,{signal,onProgress}={}){
     const shell=buildPlanProject(baseline,review,center);
     review.openings=checkOpenings(shell,candidates,issues);
     if(!frames?.complete&&review.openings.length)issues.push('Check all four walls for omitted or repeated openings.');
+    step('Checking the wall finishes on the elevations…');
+    const materials=await readWallFinishes(doc,buildPlanProject(baseline,review,center),frames?.views,scan.frontSide);
+    review.finishes=materials.finishes;
     const count=shell.faces.length;
     const summary='Automatic draft · '+count+' roof plane'+(count===1?'':'s')+' · 4 walls · '+review.openings.length+' openings';
     const geometry=v.width+' × '+v.depth+' ft · '+v.wallHeight+' ft low wall · '+v.roofType+' roof · '+v.pitch+'/12'+
@@ -137,7 +147,7 @@ export async function analyzeBlueprint(doc,filename,{signal,onProgress}={}){
     const layout=review.shedLayout||review.roofLayout;
     const extensions=layout?.canopies.map(c=>c.name+' · '+(c.end-c.start)+' × '+c.projection+' ft · '+c.pitch+'/12 · '+c.eave+' ft eave · '+(c.posts?.length||0)+' posts')||[];
     review.notes=unique([summary,issues[0]||'Verify the measurements against the original sheets before ordering.',geometry,
-      ...issues,layout&&'Main roof overhang · '+layout.overhang+' ft',...extensions,
+      ...materials.notes,...issues,layout&&'Main roof overhang · '+layout.overhang+' ft',...extensions,
       'Draft defaults are 16-inch Versa-Span roofing and 16-inch Polar White Board and Batten siding. Confirm materials, gauge and coverage against the specifications.',
       ...Object.values(sources),...notes]).slice(0,60);
     buildPlanProject(baseline,review,center);

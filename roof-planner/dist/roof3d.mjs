@@ -1,11 +1,32 @@
 import * as THREE from './vendor/three.module.js';
 import {wallPanelLayout} from './wall-panels.mjs';
 import {wallPoint,wallPanelSeams,wallCellCorners,openingCorners} from './walls.mjs';
+import {masonryTile} from './masonry-pattern.mjs';
 import {porchPostSides} from './porch-posts.mjs';
 import {getPanelProfile} from './panel-catalog.mjs';
 import {panelSection,roofPanelSurface,wallPanelSurface} from './panel-surfaces.mjs';
 import {roofTrimLayout} from './roof-trim.mjs';
 import {planeData,FT,project,junctionReport,vertexJunctionReport,planeEquation} from './geometry.mjs';
+
+function stoneTexture(){
+ const {width,height,mortar,blocks}=masonryTile;
+ const tile=document.createElement('canvas');
+ tile.width=512;tile.height=256;
+ const ctx=tile.getContext('2d');
+ ctx.scale(tile.width/width,tile.height/height);
+ ctx.fillStyle=mortar;ctx.fillRect(0,0,width,height);
+ for(const {x,y,w,h,color} of blocks){
+  ctx.fillStyle=color;ctx.fillRect(x,y,w,h);
+  ctx.fillStyle='rgba(255,244,221,.46)';ctx.fillRect(x,y,w,.4);
+  ctx.fillStyle='rgba(94,68,50,.3)';ctx.fillRect(x,y+h-.5,w,.5);
+ }
+ const texture=new THREE.CanvasTexture(tile);
+ texture.colorSpace=THREE.SRGBColorSpace;
+ texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.anisotropy=4;
+ return texture;
+}
+
 export function createViewer(host){
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor('#0a2032');renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;host.append(renderer.domElement);
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,.01,100000);scene.fog=new THREE.Fog(0x0a2032,180,1200);scene.add(new THREE.HemisphereLight(0xd9f4ff,0x172838,2.15));const sun=new THREE.DirectionalLight(0xfff4df,3);sun.position.set(60,110,45);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-250;sun.shadow.camera.right=250;sun.shadow.camera.top=250;sun.shadow.camera.bottom=-250;scene.add(sun);
@@ -61,10 +82,36 @@ export function createViewer(host){
   group.add(formed);
   return true;
  }
+ let stoneMap;
+ function masonrySurface(row,outward){
+  if(!row.masonryCells?.length)return;
+  stoneMap??=stoneTexture();
+  const vertices=[],uv=[],indices=[];
+  for(const cell of row.masonryCells){
+   const i=vertices.length/3;
+   for(const [x,z] of wallCellCorners(cell)){
+    const p=wallPoint(row,x,z);
+    vertices.push(p.x,p.y,p.z);
+    // Use the same origin for all cells so joints continue past openings.
+    uv.push(x*12/masonryTile.width,z*12/masonryTile.height);
+   }
+   indices.push(i,i+1,i+2,i,i+2,i+3);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  const material=new THREE.MeshStandardMaterial({map:stoneMap,roughness:.97,side:THREE.DoubleSide,
+   polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  const surface=new THREE.Mesh(geometry,material);
+  surface.userData={wall:row,outward};
+  surface.castShadow=true;surface.receiveShadow=true;group.add(surface);
+ }
  const seamKey=(a,b)=>[a,b].map(p=>`${p.x.toFixed(3)},${p.y.toFixed(3)}`).sort().join('|');
  function fascia(points,data,shared){for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];if(shared.has(seamKey(a,b)))continue;const topA=data.height(a),topB=data.height(b),depth=.14,geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute([a.x,topA,-a.y,b.x,topB,-b.y,b.x,topB-depth,-b.y,a.x,topA-depth,-a.y],3));geometry.setIndex([0,1,2,0,2,3]);geometry.computeVertexNormals();const side=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0x203f50,metalness:.3,roughness:.55,side:THREE.DoubleSide}));side.castShadow=true;group.add(side)}}
  function update(state,summary,showPanels,reset){clear();
  const postTriangles=[];
+ const enclosed=new Set((state.building?.parts||[]).filter(p=>p.stepped&&p.planSource).flatMap(p=>p.roofFaceIds||[]));
  const profile=showPanels?getPanelProfile(state.settings.profileId,'roof'):null;
  const roofSection=panelSection(profile,state.settings.width,state.settings.panStyle);
 const faceData=new Map(),joints=junctionReport(state.faces,state.origin),vertexJoints=vertexJunctionReport(state.faces,state.origin),shared=new Set(joints.map(j=>seamKey(j.a,j.b)));for(const row of summary.rows){const data=planeData(row.face,state.origin);faceData.set(row.face.id,data);mesh(data.points,data,state.settings.color);if(!state.trim?.fascia)fascia(data.points,data,shared);const to3=(p,offset=0)=>new THREE.Vector3(p.x,data.height(p)+offset,-p.y);line([...data.points,data.points[0]].map(p=>to3(p,.015)),0xbcefff);const contour=row.uv.map(p=>new THREE.Vector2(p.x,p.y));
@@ -73,7 +120,6 @@ const faceData=new Map(),joints=junctionReport(state.faces,state.origin),vertexJ
  if(showPanels&&!formed)for(const panel of row.panels){
   line([...panel.polygon,panel.polygon[0]].map(p=>to3(p,.035)),panel.oversize?0xffb960:0xc5e3e9);
  }
- // Vertical reference lines make the entered low-edge height visible.
  const sides=porchPostSides(row.face,data);
  for(const side of sides){
   for(const index of [0,1,2,0,2,3]){
@@ -81,7 +127,11 @@ const faceData=new Map(),joints=junctionReport(state.faces,state.origin),vertexJ
    postTriangles.push(p.x,p.z,-p.y);
   }
  }
- if(!sides.length)for(const p of data.points)line([new THREE.Vector3(p.x,0,-p.y),to3(p)],0x274a60);
+ // Keep height guides for manually drawn faces. On a stepped drawing,
+ // paths from roof vertices to grade cross windows and look like posts.
+ if(!sides.length&&!enclosed.has(row.face.id)&&!(row.face.independent&&enclosed.size)){
+  for(const p of data.points)line([new THREE.Vector3(p.x,0,-p.y),to3(p)],0x274a60);
+ }
  }
  formedSurface(postTriangles,0x9cb2bf,{porchPost:true});
  const trims=roofTrimLayout(state),trimTriangles=[];
@@ -102,6 +152,7 @@ const faceData=new Map(),joints=junctionReport(state.faces,state.origin),vertexJ
  }
  for(const row of wallLayout.rows){
  const outward=row.outward||exterior.get(row.id)||1;
+ masonrySurface(row,outward);
  const formed=wallSection.length && formedSurface(wallPanelSurface(row,wallSection,outward),wallLayout.settings.color,{wall:row,outward,coverage:wallLayout.settings.width});
  for(const cell of row.cells){const corners=wallCellCorners(cell).map(([x,z])=>wallPoint(row,x,z)),geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(corners.flatMap(p=>[p.x,p.y,p.z]),3));geometry.setIndex([0,1,2,0,2,3]);geometry.computeVertexNormals();const wall=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:wallLayout.settings.show?wallLayout.settings.color:0x8ba4ad,roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));wall.userData={wall:row,outward,coverage:wallLayout.settings.width};wall.castShadow=true;wall.receiveShadow=true;group.add(wall)}
  // At an overview scale the formed batten's short return can fall between pixels.
@@ -164,6 +215,6 @@ const faceData=new Map(),joints=junctionReport(state.faces,state.origin),vertexJ
  function getViewState(){return {target:{x:target.x,y:target.y,z:target.z},radius,theta,phi}}
  function setViewState(saved){if(!saved)return;target.set(saved.target?.x||0,saved.target?.y||0,saved.target?.z||0);radius=boundRadius(Number(saved.radius)||radius);theta=Number.isFinite(Number(saved.theta))?Number(saved.theta):theta;phi=Math.max(.06,Math.min(Math.PI/2-.025,Number(saved.phi)||phi));draw()}
  function captureViews(){const current=getViewState(),presets=[['Front perspective',0,.92],['Rear perspective',Math.PI,.92],['Left-side perspective',-Math.PI/2,.92],['Right-side perspective',Math.PI/2,.92],['Isometric / top perspective',Math.PI/4,.55]],images=[];if(home){target.copy(home.target);radius=home.radius;}for(const [label,nextTheta,nextPhi]of presets){theta=nextTheta;phi=nextPhi;draw(true,900,560);images.push({label,data:renderer.domElement.toDataURL('image/jpeg',.88)})}setViewState(current);return images}
- function dispose(){resizeObserver.disconnect();clear();renderer.dispose();renderer.domElement.remove();}
+ function dispose(){resizeObserver.disconnect();clear();stoneMap?.dispose();renderer.dispose();renderer.domElement.remove();}
  return {update,getViewState,setViewState,captureViews,setFocus,resetCamera,zoomBy,dispose};
 }

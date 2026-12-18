@@ -1,3 +1,4 @@
+import {readWallFinishes} from './auto-finishes.mjs';
 import {readSteppedWalls} from './stepped-walls.mjs';
 import {readSteppedOpenings} from './stepped-openings.mjs';
 import {readRoofNetwork} from './roof-network.mjs';
@@ -18,7 +19,7 @@ function placeSupports(posts,planes){
   const {x,y,size}=post;
   const seats=[];
   for(const face of planes){
-   if(!coversStation(face.points,x,y))continue;
+   if(face.returnHost!=null||!coversStation(face.points,x,y))continue;
    const xs=face.points.map(p=>p.x),ys=face.points.map(p=>p.y);
    const l=Math.min(...xs),r=Math.max(...xs),b=Math.min(...ys),t=Math.max(...ys);
    const run={North:t-y,East:r-x,West:x-l,South:y-b}[face.side];
@@ -49,15 +50,17 @@ export function buildNetworkProject(base,review,center,newId){
   return {id:newId(),wallId:id+':'+row.wallIndex,kind:row.kind,width:row.width,height:row.height,offset:row.offset,sill:row.sill};
  });
  const faces=planes.map((plane,i)=>({
-   id:newId(),name:(plane.independent?'Porch ':'Roof ')+(i+1)+' · '+plane.side+' · '+plane.pitch+'/12',
+   id:newId(),name:(plane.returnHost!=null?'Return ':plane.independent?'Porch ':'Roof ')+(i+1)+' · '+plane.side+' · '+plane.pitch+'/12',
    type:plane.independent?'Porch':'Main roof',pitch:plane.pitch,bearing:bearings[plane.side],eave:plane.eave,
-   points:plane.points.map(locate),edges:plane.edges,independent:plane.independent,
+   points:plane.points.map(locate),edges:plane.edges,independent:plane.returnHost!=null||plane.independent,
    ...(plane.posts?.length?{posts:plane.posts,postBasis:'bounds'}:{})
  }));
  const part={id,name:review.name,wallHeight:review.wallHeight,footprint:footprint.map(locate),stepped:true,
    roofFaceIds:faces.filter(face=>!face.independent).map(face=>face.id),
    planSource:{file:review.fileName,notes:review.notes,openings:openings.map((o,i)=>({id:o.id,detail:review.openings[i].source}))}};
- return parseProject({...base,origin,faces,version:PROJECT_VERSION,wallOpenings:openings,building:{kind:'multi-gable',parts:[part]}});
+ return parseProject({...base,origin,faces,version:PROJECT_VERSION,wallOpenings:openings,
+   wallFinishes:(review.finishes||[]).map(f=>({wallId:id+':'+f.wallIndex,material:'masonry',height:f.height})),
+   building:{kind:'multi-gable',parts:[part]}});
 }
 
 export async function readNetworkDraft(doc,filename,step){
@@ -101,22 +104,25 @@ export async function readNetworkDraft(doc,filename,step){
    review.openings.push(row);
   }catch{skipped.push(row.source);}
  }
+ step('Matching stone, brick and siding to the exterior elevations…');
+ const materials=await readWallFinishes(doc,buildNetworkProject(start,review,origin,()=>crypto.randomUUID()),positions.views);
+ review.finishes=materials.finishes;
  step('Validating roof heights, supports and panel geometry…');
  const pitches=unique(planes.map(p=>p.pitch)).sort((a,b)=>a-b).map(n=>n+'/12').join(', ');
  const gaps=walls.filter(w=>w.profile.needsReview);
  const warning=skipped.length?skipped.length+' openings did not fit. Check the references.':
    !placed.length?'No exterior openings confirmed. Check the wall schedules.':
-   'Check roof returns, porch heights and opening sizes before ordering.';
+   'Check returns, finishes, porch heights and opening sizes before ordering.';
  review.notes=unique([
    'Automatic draft · '+planes.length+' roof planes · '+walls.length+' walls · '+placed.length+' openings',
    warning,
    width+' × '+depth+' ft wall bounds · '+feet(levels.highest)+' highest ridge · '+supports+' posts · '+pitches,
-   ...roof.notes,...shell.notes,...describeRegistration(levels,shift,shell,roof,solution),
+   ...roof.notes,...materials.notes,...shell.notes,...describeRegistration(levels,shift,shell,roof,solution),
    ...(supports!==shell.posts.length?['Only '+supports+' supports could be assigned to roof planes.']:[]),
    ...(gaps.length?['Check roof transitions over '+gaps.map(w=>w.name.split(' / ').at(-1)).join(', ')+'. Walls follow the first roof above each segment. Check the gable infill separately.']:[]),
    ...positions.notes,...skipped.map(source=>'Opening omitted · '+source),
    'Draft defaults are 16-inch Versa-Span and Polar White Board and Batten siding. Verify coverage, color, gauge and any masonry areas.',
-   ...planes.map((p,i)=>'Roof '+(i+1)+' · '+p.side+' · '+p.pitch+'/12 · '+dec(p.eave)+' ft low edge')
+   ...planes.map((p,i)=>(p.returnHost!=null?'Return ':'Roof ')+(i+1)+' · '+p.side+' · '+p.pitch+'/12 · '+dec(p.eave)+' ft low edge')
  ]).slice(0,60);
  buildNetworkProject(start,review,origin,()=>crypto.randomUUID());
  return {ready:review,newProject:true,notes:review.notes,openings:review.openings,values:{width,depth,wallHeight:levels.wallHeight,roofType:review.roof}};

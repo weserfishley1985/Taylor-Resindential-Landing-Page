@@ -1,5 +1,15 @@
 # Release record
 
+## Eave returns and masonry finishes — December 18, 2026
+
+R3. Restore the roof-planner subtree at 0d81898cb3277696c80438205236791dd2504338 to roll back. Preserve version 13 files first. Version 13 adds a validated finish to exterior walls and retains older project formats 2–12. Portable reports accept versions 11–13 and remap wall references. Both planner builds use the same geometry. The saved shared project and its attached drawings are unchanged.
+
+A unique mitered contour at an established gable corner supplies a return's pitch and elevation. The corner must match within half an inch and the miter runs must agree within 6% and half an inch. Depth is limited to 3–48 inches. Returns remain independent of wall tops. Check for flashing on short runs. Hatching is measured using elevation tags or facade corners and floor lines. Assignments require repeated stone or running-bond evidence and a horizontal boundary for base heights, or a scoped wall finish note. Installed material is clipped against openings and rooflines. The wall editor, both viewers, cut list, reports and reopened projects use the same assignments. No additional upload, service or persistence.
+
+PASS locally. 39 automated suites cover calculation and validation, false and ambiguous details, different scales, rotated ridges, stepped walls, finish clipping, save/open and recovery. Chrome checks include fresh vector PDFs, a 125-page set in desktop, touch-width and shared planner modes, keyboard and touch changes, undo, CSV, SVG, full PDF and project and report reopening. Existing gable and single-slope imports, saved models and earlier reports were exercised separately. Hosted checks are recorded after deployment.
+
+Inferred geometry and finishes remain estimates. The planner maintainer should add cases for partial-width masonry, scanned plans and obscured returns as examples become available. Review the actual drawings before ordering. Unconfirmed cladding remains siding. Multiple material bands, mixed finishes across a single wall and hidden roof transitions need manual review. The compatibility renderer approximates depth ordering of overlapping roofs. Site dimensions, physical-device coverage and fabrication accuracy remain unverified.
+
 ## Stepped walls and intersecting roof planes — December 18, 2026
 
 R3. Project format 12 adds a stepped wall profile option and an explicit bounding-box reference for supports on irregular roof planes. Project files from versions 2–11 retain the prior measurement and support conventions. The portable PDF reader also accepts version 11 attachments. Roll back the roof-planner subtree to f838c00279f449fd04fb12c607e3e9accf73c216. Preserve any version 12 saves before rollback. Older builds cannot open them.

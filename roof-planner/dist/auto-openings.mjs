@@ -102,12 +102,15 @@ function anchor(paths,lines,title,scale,wall) {
     const floors=bases.map((list,j)=>list.filter(p=>near(p.x,j?b.x:a.x,tolerance) && near(p.y,bottom,scale*.6)));
     if(floors[0].length*floors[1].length>4000)return;
     const shared=floors[0].filter(p=>floors[1].some(q=>near(p.y,q.y,tolerance)));
-    const ground=Math.min(bottom,...shared.map(p=>p.y));
-    const level=levels.some(l=>near(l.y+l.height*.5,ground,scale*.4));
+    // Use the line nearest the two corner feet. A nearby mortar course
+    // can also meet both exterior edges several inches above the floor.
+    const ground=shared.reduce((y,p)=>Math.abs(p.y-bottom)<Math.abs(y-bottom)?p.y:y,Infinity);
+    const base=Number.isFinite(ground)?ground:bottom;
+    const level=levels.some(l=>near(l.y+l.height*.5,base,scale*.4));
     if(!shared.length && !level && a.fit+b.fit>.3)continue;
     const score=(shared.length?4:0)+(level?2:0)-Math.abs(a.x-x)/span-
       Math.abs(b.x-a.x-span)/tolerance-a.fit-b.fit-(title.y-bottom)/span;
-    candidates.push({x:a.x,y:ground,score});
+    candidates.push({x:a.x,y:base,score});
   }
   const [best,...others]=candidates.sort((a,b)=>b.score-a.score);
   if(others.some(p=>best.score-p.score<.05 && (!near(best.x,p.x,tolerance) || !near(best.y,p.y,tolerance))))return;
@@ -224,7 +227,7 @@ function readView(paths,lines,title,side,wall,rows,page) {
     catch { skipped=true; continue; }
     openings.push(row);
   }
-  return {openings,skipped};
+  return {openings,skipped,registration:{number:page,side,x:at.x,y:at.y,scale}};
 }
 
 export async function detectOpenings(doc,values) {
@@ -268,5 +271,5 @@ export async function detectOpenings(doc,values) {
   const mismatch=scheduled.some(r=>r.count && scheduled.filter(s=>near(s.width,r.width)&&near(s.height,r.height))
     .reduce((sum,s)=>sum+s.count,0)!==openings.filter(o=>o.kind==='Window' && near(o.width,r.width) && near(o.height,r.height)).length);
   if(mismatch)notes.push('The window schedule and elevation counts differ. Check missing or combined windows.');
-  return {openings,notes,complete:!mismatch && !skipped && sides.every(side=>views.get(side)?.openings.length>0)};
+  return {openings,notes,views:[...views.values()].filter(Boolean).map(v=>v.registration),complete:!mismatch && !skipped && sides.every(side=>views.get(side)?.openings.length>0)};
 }

@@ -216,6 +216,120 @@ function edgeType(plane,i,planes) {
   return ridge?'Ridge':'Flashing';
 }
 
+// An eave return wraps a gable corner, underneath its rake. Its outer
+// edge and the rake can coincide in plan at very different heights.
+// Use the eave endpoint and its miter, never the apparent shared rake,
+// as evidence for the new pitch and low elevation. All distances in ft.
+function rakeCorners(planes){
+  const corners=[];
+  planes.forEach(({points,edges,side,pitch},host)=>{
+    if(!edges.includes('Ridge'))return;
+    const [dx,dy]=direction[side];
+    const station=p=>dx*p.x+dy*p.y;
+    const low=Math.max(...points.map(station));
+    for(const [i,corner] of points.entries()){
+      const j=(i+points.length-1)%points.length,k=(i+1)%points.length;
+      if(Math.abs(station(corner)-low)>1e-6)continue;
+      const forward=edges[i]==='Eave' && edges[j]==='Rake';
+      if(!forward && !(edges[i]==='Rake' && edges[j]==='Eave'))continue;
+      const eave=points[forward?k:j],rake=points[forward?j:k];
+      const ex=dx?0:Math.sign(eave.x-corner.x),ey=dy?0:Math.sign(eave.y-corner.y);
+      const run=low-station(rake),span=Math.hypot(eave.x-corner.x,eave.y-corner.y);
+      // u goes up the tagged rake, v goes along its eave. A return
+      // drains away from the eave segment, perpendicular to its host.
+      const u=p=>low-station(p),v=p=>ex*(p.x-corner.x)+ey*(p.y-corner.y);
+      const at=(s,t)=>({x:corner.x-dx*s+ex*t,y:corner.y-dy*s+ey*t});
+      const out=ex?(ex>0?'West':'East'):(ey>0?'South':'North');
+      corners.push({corner,host,pitch,run,span,u,v,at,out});
+    }
+  });
+  return corners;
+}
+
+function matchReturn(points,{corner,host,pitch,run,span,u,v,at,out}){
+  const tol=1/24; // same half-inch drafting tolerance as tagged corners
+  const i=points.findIndex(p=>Math.hypot(p.x-corner.x,p.y-corner.y)<=tol);
+  if(i<0)return null;
+  const start=points[i],end=points[(i+2)%4];
+  let tip=points[(i+1)%4],miter=points[(i+3)%4];
+  if(Math.abs(v(tip)-v(start))>tol)[tip,miter]=[miter,tip];
+  const width=u(tip)-u(start),depth=v(miter)-v(start);
+  if(depth<.25 || depth>4 || depth>span+tol || width<2*depth || width>2*run+tol ||
+    Math.abs(v(tip)-v(start))>tol || Math.abs(v(end)-v(miter))>tol)return null;
+  // A 45° diagonal implies equal pitch. A plain rectangle could just as
+  // easily be a gutter, skylight or detail box. Do not infer its slope.
+  const tolerance=Math.min(tol,depth*.06),delta=u(end)-u(tip);
+  if(Math.abs(u(miter)-u(start)-depth)>tolerance ||
+    (Math.abs(delta)>tol && Math.abs(Math.abs(delta)-depth)>tolerance))return null;
+  const back=width+(Math.abs(delta)<=tol?0:Math.sign(delta)*depth);
+  if(back-depth<depth)return null;
+  const ring=simplify([at(0,0),at(width,0),at(back,depth),at(depth,depth)]);
+  return {points:ring,side:out,pitch,returnHost:host,depth};
+}
+
+function addReturns(planes,extras,scale,left,bottom){
+  const corners=rakeCorners(planes),found=[];
+  // Never let an extra detail layer overwhelm the original tagged draft.
+  if(!corners.length || extras.length>128)return [];
+  for(const ring of extras){
+    const points=simplify(ring.map(p=>({x:(p.x-left)/scale,y:(bottom-p.y)/scale})));
+    if(points.length!==4 || !validPolygon(points.map(p=>({x:p.x*FT,y:p.y*FT}))))continue;
+    const choices=corners.map(c=>matchReturn(points,c)).filter(Boolean);
+    if(choices.length===1)found.push(choices[0]);
+  }
+  // Ignore competing outlines at a corner, including a copy of a
+  // marked plane. Never duplicate an estimate for an overprinted contour.
+  const all=planes.concat(found);
+  const accepted=found.filter(f=>!all.some(other=>other!==f && other.side===f.side &&
+    f.points.some(p=>other.points.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<1/24))));
+  if(planes.length+accepted.length>64 ||
+     planes.reduce((n,p)=>n+p.points.length,0)+4*accepted.length>900)return [];
+  for(const f of accepted){
+    // Its upper edge dies into the wall, not into an apparent ridge.
+    f.edges=f.points.map((_,i)=>edgeType(f,i,[]));
+    planes.push(f);
+  }
+  return accepted;
+}
+
+// A single rectangular gable can be drawn as one boundary plus a
+// centerline. Use that confirmed ridge as the two hosts, even when the
+// exporter did not close each half separately. Coordinates are roof-local.
+export function gableReturns(paths,box,scale,ridge){
+  const {l,r,t,b}=box,index=indexPaths(paths);
+  if(!index||!['NS','EW'].includes(ridge))return [];
+  const w=(r-l)/scale,d=(b-t)/scale;
+  const sides=ridge==='NS'?['West','East']:['South','North'];
+  const planes=sides.map((side,i)=>{
+    const x=ridge==='NS'?i*w/2:0,y=ridge==='EW'?i*d/2:0;
+    const a=x+(ridge==='NS'?w/2:w),z=y+(ridge==='EW'?d/2:d);
+    return {side,points:[{x,y},{x:a,y},{x:a,y:z},{x,y:z}]};
+  });
+  for(const p of planes)p.edges=p.points.map((_,i)=>edgeType(p,i,planes));
+  const corners=[{x:l,y:t},{x:r,y:t},{x:r,y:b},{x:l,y:b}];
+  const near=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)<scale/24;
+  const borders=[...index.layers.values()].filter(edges=>corners.every((a,i)=>{
+    const z=corners[(i+1)%4];
+    return edges.some(({p,q})=>near(a,p)&&near(z,q)||near(z,p)&&near(a,q));
+  }));
+  if(borders.length!==1)return [];
+  const [edges]=borders,extras=[];
+  for(let i=0;i<edges.length;i++){
+    if(!corners.some(c=>near(c,edges[i].p)||near(c,edges[i].q)))continue;
+    // The first edge of a closed loop need not touch a gable corner.
+    for(let j=Math.max(i-3,0);j<=i;j++){
+      const walk=trace(edges,j,false)||trace(edges,j,true);
+      if(!walk||walk.ring.length!==4||walk.next<=i)continue;
+      extras.push(walk.ring);
+      if(extras.length>128)return [];
+      i=walk.next-1;break;
+    }
+  }
+  return addReturns(planes,extras,scale,l,b).map(({side,points,depth,edges})=>({
+    side,depth,edges,points:points.map(p=>({x:p.x-w/2,y:p.y-d/2}))
+  }));
+}
+
 function assemble({matched,unmarked},scale,number){
   const all=matched.flatMap(m=>m.ring);
   if(all.length>2500)return null;
@@ -230,9 +344,19 @@ function assemble({matched,unmarked},scale,number){
   }
   if(!splitShared(planes) || planes.some(face=>!validPolygon(face.points.map(p=>({x:p.x*FT,y:p.y*FT})))))return null;
   for(const p of planes)p.edges=p.points.map((_,i)=>edgeType(p,i,planes));
-  const extras=unmarked.filter(ring=>ring.every(p=>p.x>=left && p.x<=right && p.y>=top && p.y<=bottom));
-  const notes=['Roof plan page '+number+' shows '+planes.length+' sloped faces. Check the scaled outlines, edge types, height changes and overlaps.'];
-  if(extras.length)notes.push('Excluded '+extras.length+' additional closed outlines without confirmed slope arrows. Check small returns and flashing.');
+  const tol=scale/24;
+  const extras=unmarked.filter(ring=>ring.every(p=>p.x>=left-tol && p.x<=right+tol && p.y>=top-tol && p.y<=bottom+tol));
+  const notes=['Roof plan page '+number+' shows '+planes.length+' marked slopes. Check the scaled outlines, edge types, height changes and overlaps.'];
+  const returns=addReturns(planes,extras,scale,left,bottom);
+  for(const [i,f] of returns.slice(0,8).entries()){
+    const depth=Number((f.depth*12).toFixed(1));
+    notes.push('Return '+(matched.length+i+1)+' · '+f.side+' · '+depth+' in run. Estimated '+f.pitch+
+      '/12 and low edge from roof '+(f.returnHost+1)+' at a mitered corner. '+
+      (depth<=6?'Check whether this narrow strip needs flashing instead of panels.':'Verify the slope and exposed width.'));
+  }
+  if(returns.length>8)notes.push('Check all '+returns.length+' inferred eave returns for slope and exposure.');
+  const omitted=extras.length-returns.length;
+  if(omitted)notes.push('Excluded '+omitted+' additional closed outline'+(omitted===1?'':'s')+' without confirmed slope arrows. Check small returns and flashing.');
   return {planes,notes,bounds:{left,bottom,scale,number}};
 }
 

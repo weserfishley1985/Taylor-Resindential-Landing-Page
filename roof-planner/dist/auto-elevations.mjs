@@ -241,7 +241,9 @@ async function match(doc,bands,ref) {
     'Check the scaled openings ('+openings.length+') against the original elevations.'+
       (views.some(v=>v.band.page.annotations?.length)?' Markup edits to openings were not applied.':''), ...warnings
   ];
-  return {values,sources,openings,notes,complete:!warnings.length};
+  const registrations=views.map(v=>({number:v.band.page.number,side:v.band.side,
+    x:v.left/v.scale,y:v.floor/v.scale,scale:(v.right-v.left)/v.scale/(v.gable?ref.span:length)}));
+  return {values,sources,openings,notes,views:registrations,complete:!warnings.length};
 }
 
 export async function detectElevations(doc) {

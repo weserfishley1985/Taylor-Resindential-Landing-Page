@@ -58,6 +58,7 @@ function roofWallProfile(wall, faces) {
 
 export function getWalls(state){
  const walls=[],roofData=new Map(),byId=new Map((state.faces||[]).map(f=>[f.id,f]));
+ const finishes=new Map((state.wallFinishes||[]).map(f=>[f.wallId,f]));
  const parts=state.building?.parts||(state.building?.footprint?[state.building]:[]);
  for(const [i,part] of parts.entries()){
   let roofs;
@@ -80,6 +81,7 @@ export function getWalls(state){
  return walls.map(({roofs,...wall})=>{
   const a=project(wall.a,state.origin),b=project(wall.b,state.origin);
   const result={...wall,a,b,widthFeet:distance(a,b)/FT,openings:(state.wallOpenings||[]).filter(o=>o.wallId===wall.id)};
+  if(finishes.has(wall.id))result.finish=finishes.get(wall.id);
   if(roofs&&result.widthFeet>0)result.profile=roofWallProfile(result,roofs);
   return result;
  });
@@ -188,17 +190,36 @@ export function openingRoofCrossings(opening,left,right,roofLeft,roofRight){
  return crossings;
 }
 
-// Split at roof kinks, jambs and roof/opening crossings. Both bounds vary
-// linearly per cell, so their averages give the exact area over this span.
 export function wallCells(wall,start=0,end=wall.widthFeet){
- const cells=[];
+ return splitWallCells(wall,start,end,0).siding;
+}
+
+// Feet above the finished floor. A null height covers the whole wall to
+// its roof line. The original wallCells still gives the entire net wall.
+export function wallFinishCells(wall,start=0,end=wall.widthFeet){
+ const finish=wall.finish;
+ if(finish?.material!=='masonry')return splitWallCells(wall,start,end,0);
+ if(finish.height===null)return {siding:[],masonry:wallCells(wall,start,end)};
+ return splitWallCells(wall,start,end,finish.height);
+}
+
+// Split at roof kinks, jambs and crossings of the roof or opening heads
+// with the top of the masonry. Heights vary linearly between breaks, so
+// the cell averages give exact areas and each opening is deducted once.
+function splitWallCells(wall,start,end,band){
+ const siding=[],masonry=[];
  for(const seg of wallSpans(wall)){
   const lo=Math.max(seg.left,start),hi=Math.min(seg.right,end);if(hi-lo<1e-8)continue;
   const holes=wall.openings.filter(o=>o.offset<hi&&o.offset+o.width>lo).sort((a,b)=>a.sill-b.sill);
   const breaks=new Set([lo,hi]);
+  const splitBand=(left,right,h0,h1)=>{
+   if((h0-band)*(h1-band)<0)breaks.add(left+(right-left)*(band-h0)/(h1-h0));
+  };
+  if(band)splitBand(lo,hi,topAt(seg,lo),topAt(seg,hi));
   for(const o of holes){
    for(const x of [o.offset,o.offset+o.width])if(x>lo&&x<hi)breaks.add(x);
    const left=Math.max(lo,o.offset),right=Math.min(hi,o.offset+o.width);
+   if(band)splitBand(left,right,openingHeadAt(o,left),openingHeadAt(o,right));
    for(const x of openingRoofCrossings(o,left,right,topAt(seg,left),topAt(seg,right)))breaks.add(x);
   }
   const xs=[...breaks].sort((a,b)=>a-b);
@@ -207,11 +228,17 @@ export function wallCells(wall,start=0,end=wall.widthFeet){
    const h0=topAt(seg,left),h1=topAt(seg,right);
    let bottomLeft=wall.infill?wall.baseHeight+left*wall.baseSlope:0;
    let bottomRight=wall.infill?wall.baseHeight+right*wall.baseSlope:0;
-   const add=cap=>{
-    const topLeft=Math.max(bottomLeft,Math.min(h0,cap)),topRight=Math.max(bottomRight,Math.min(h1,cap));
+   const put=(cells,bottomLeft,bottomRight,topLeft,topRight)=>{
     if(Math.max(topLeft-bottomLeft,topRight-bottomRight)<=1e-8)return;
     cells.push({left,right,bottomLeft,bottomRight,bottom:(bottomLeft+bottomRight)/2,
      top:(topLeft+topRight)/2,topLeft,topRight});
+   };
+   const add=cap=>{
+    const topLeft=Math.max(bottomLeft,Math.min(h0,cap)),topRight=Math.max(bottomRight,Math.min(h1,cap));
+    if(!band)return put(siding,bottomLeft,bottomRight,topLeft,topRight);
+    const l=Math.max(bottomLeft,Math.min(topLeft,band)),r=Math.max(bottomRight,Math.min(topRight,band));
+    put(masonry,bottomLeft,bottomRight,l,r);
+    put(siding,l,r,topLeft,topRight);
    };
    for(const o of holes)if(mid>o.offset&&mid<o.offset+o.width){
     add(o.sill);
@@ -221,7 +248,7 @@ export function wallCells(wall,start=0,end=wall.widthFeet){
    add(Infinity);
   }
  }
- return cells;
+ return {siding,masonry};
 }
 export function wallPoint(wall,x,z){const t=x/wall.widthFeet;return {x:wall.a.x+(wall.b.x-wall.a.x)*t,y:z*FT,z:-(wall.a.y+(wall.b.y-wall.a.y)*t)}}
 

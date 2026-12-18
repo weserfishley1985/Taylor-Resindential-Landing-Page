@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {printCutSheets,wallCutsCsv} from './dist/wall-cut-sheet.mjs';
+import {wallPanelLayout} from './dist/wall-panels.mjs';
+import {FT,unproject} from './dist/geometry.mjs';
 
 const state={address:'=1+2',settings:{groupPanelLengths:true},quote:{projectName:'=SUM(2,3)'},customer:{name:'Owner <img src=x>'}};
 const layout={settings:{width:36,allowance:1.5,maxLength:20}};
@@ -33,4 +35,22 @@ assert.equal(csv.split('\r\n').filter(l=>l.startsWith('"Panel"')).length,2);
 const single=wallCutsCsv(state,layout,row,[second]);
 assert.ok(!single.includes('wall-X:panel-3'));
 assert.ok(single.includes('wall-X:panel-4'));
-console.log('Wall cut sheet drawing, packet, CSV and escaping checks passed.');
+const origin={lat:0,lng:0},point=x=>unproject({x:x*FT,y:0},origin);
+const finishes={...state,origin,wallPanels:{width:36},walls:[
+  {id:'stone',name:'Full wall',a:point(0),b:point(12),height:10},
+  {id:'band',name:'Partial wall',a:point(12),b:point(24),height:10}
+ ],wallOpenings:[{id:'entry',kind:'Door',wallId:'band',offset:1,width:3,sill:0,height:7}],
+ wallFinishes:[{wallId:'stone',material:'masonry',height:null},{wallId:'band',material:'masonry',height:3}]};
+const mixed=wallPanelLayout(finishes),[full,band]=mixed.rows;
+const stonePrint=printCutSheets(finishes,mixed,full,full.panels);
+assert.ok(stonePrint.includes('Full-height masonry · 120 sq ft excluded from siding.'));
+assert.ok(stonePrint.includes('No siding strips') && !stonePrint.includes('Order length in this packet'));
+assert.ok(!wallCutsCsv(finishes,mixed,full).includes('"Panel",'));
+const partialPrint=printCutSheets(finishes,mixed,band,band.panels);
+assert.ok(partialPrint.includes('Masonry up to 3 ft above the floor · 27 sq ft excluded from siding.'));
+assert.ok(partialPrint.includes('Vertical cut reference')&&partialPrint.includes('Top of masonry'));
+assert.ok(partialPrint.includes('84″ long')&&partialPrint.includes('Maximum head 48″'));
+assert.ok(partialPrint.includes('Wall finishes from wall start') && !/NaN|Infinity/.test(partialPrint));
+const partialCsv=wallCutsCsv(finishes,mixed,band);
+assert.ok(partialCsv.includes('from the top of the masonry')&&partialCsv.includes('Maximum head 48″'));
+console.log('Wall cut sheet drawing, packet, masonry, CSV and escaping checks passed.');

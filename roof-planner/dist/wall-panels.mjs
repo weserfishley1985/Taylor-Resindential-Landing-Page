@@ -1,4 +1,4 @@
-import {wallCells,getWalls,gableInfills,wallBlankHeight,validateOpening,openingHeadAt,openingRoofCrossings} from './walls.mjs';
+import {wallFinishCells,getWalls,gableInfills,wallBlankHeight,validateOpening,openingHeadAt,openingRoofCrossings} from './walls.mjs';
 import {standardizePanelLengths,measuredPanelInches} from './panel-lengths.mjs';
 export const wallPanelDefaults={show:false,width:36,maxLength:20,allowance:0,color:'#82949e'};
 const INCH_TOLERANCE=1e-6;
@@ -15,6 +15,20 @@ function topProfile(wall,start,end){
   if(hi<=lo)continue;
   const slope=(seg.topRight-seg.topLeft)/(seg.right-seg.left);
   for(const x of [lo,hi])addPoint(points,(x-start)*12,(seg.topLeft+(x-seg.left)*slope)*12);
+ }
+ return points;
+}
+
+// Measure the blank from the top of a masonry band. Insert the actual
+// roof/band intersection before clamping, preserving triangular end cuts.
+function aboveBand(profile,heightInches){
+ const points=[];
+ for(let i=0;i<profile.length;i++){
+  const p=profile[i],a=profile[i-1],h=p.y-heightInches;
+  if(a&&(a.y-heightInches)*h<0){
+   addPoint(points,a.x+(p.x-a.x)*(heightInches-a.y)/(p.y-a.y),0);
+  }
+  addPoint(points,p.x,Math.max(0,h));
  }
  return points;
 }
@@ -36,6 +50,8 @@ function openingCuts(opening,start,installedWidthInches,profile){
   if(hi-lo<=INCH_TOLERANCE)continue;
   const slope=(b.y-a.y)/(b.x-a.x),z=x=>a.y+(x-a.x)*slope;
   const xs=[lo,hi];
+  // A sloping window head can cross the panel base within this strip.
+  if(head(lo)*head(hi)<0)xs.push(lo+(hi-lo)*head(lo)/(head(lo)-head(hi)));
   for(const crossing of openingRoofCrossings(opening,station(lo),station(hi),z(lo)/12,z(hi)/12)){
    const x=(crossing-start)*12;
    if(x>lo+INCH_TOLERANCE&&x<hi-INCH_TOLERANCE)xs.push(x);
@@ -45,6 +61,7 @@ function openingCuts(opening,start,installedWidthInches,profile){
    const x0=xs[k-1],x1=xs[k],z0=z(x0),z1=z(x1);
    if((z0+z1)/2<=sill+INCH_TOLERANCE){piece=null;continue}
    const head0=head(x0),head1=head(x1);
+   if(Math.max(head0,head1)<=sill+INCH_TOLERANCE){piece=null;continue;}
    const h0=Math.max(sill,Math.min(z0,head0)),h1=Math.max(sill,Math.min(z1,head1));
    const last=piece?.top.at(-1);
    if(!last||Math.abs(last.x-x0)>INCH_TOLERANCE||Math.abs(last.y-h0)>INCH_TOLERANCE||h0<=sill+INCH_TOLERANCE){
@@ -70,6 +87,8 @@ function openingCuts(opening,start,installedWidthInches,profile){
  });
 }
 
+const cellArea=cells=>cells.reduce((sum,c)=>sum+(c.right-c.left)*(c.top-c.bottom),0);
+
 export function wallPanelLayout(state){
  const settings={...wallPanelDefaults,...state.wallPanels},rows=[];
  for(const [index,wall] of [...getWalls(state),...gableInfills(state)].entries()){
@@ -80,21 +99,25 @@ export function wallPanelLayout(state){
    try{validateOpening(wall,o)}catch{unfit.add(o)}
   }
   const profileNeedsReview=Boolean(wall.profile?.needsReview);
+  const {siding:cells,masonry:masonryCells}=wallFinishCells(wall);
+  const band=wall.finish?.height||0;
   const coverage=settings.width/12,total=Math.ceil(widthFeet/coverage-1e-7),panels=[];
   if(total>12000)throw Error('Wall is too long for the selected coverage.');
   const at=x=>({x:a.x+(b.x-a.x)*x/widthFeet,y:a.y+(b.y-a.y)*x/widthFeet});
-  for(let i=0;i<total;i++){
-   const start=i*coverage,end=Math.min(widthFeet,(i+1)*coverage),cells=wallCells(wall,start,end);
-   if(!cells.length)continue;
+  for(let i=0;cells.length&&i<total;i++){
+   const start=i*coverage,end=Math.min(widthFeet,(i+1)*coverage);
+   const strip=wallFinishCells(wall,start,end).siding;
+   if(!strip.length)continue;
    const overlapping=wall.openings.filter(o=>o.offset<end&&o.offset+o.width>start);
-   const profilePoints=topProfile(wall,start,end),installedWidthInches=(end-start)*12;
+   const profile=topProfile(wall,start,end),installedWidthInches=(end-start)*12;
+   const profilePoints=band?aboveBand(profile,band*12):profile;
    // Infill blank dimensions are measured from the low corner of each
    // strip. Installed mesh cells retain absolute heights above the floor.
    const base=wall.infill?wall.baseHeight+start*wall.baseSlope:0;
    if(base)for(const p of profilePoints)p.y-=base*12;
    const peakInches=profilePoints.reduce((max,p)=>Math.max(max,p.y),0),height=peakInches/12;
    const rawLengthInches=measuredPanelInches(peakInches+settings.allowance,1e-7);
-   const cutouts=overlapping.flatMap(o=>openingCuts(o,start,installedWidthInches,profilePoints));
+   const cutouts=overlapping.flatMap(o=>openingCuts(band?{...o,sill:o.sill-band}:o,start,installedWidthInches,profilePoints));
    if(wall.infill){
     const rise=Math.min(profilePoints.at(-1).y,wall.baseSlope*installedWidthInches);
     cutouts.push({openingId:wall.id+'-base',kind:'Lower roof',cutType:'slope cut',edges:['bottom','right'],
@@ -102,13 +125,15 @@ export function wallPanelLayout(state){
      points:[{x:0,y:0},{x:installedWidthInches,y:0},{x:installedWidthInches,y:rise}]});
    }
    panels.push({id:`${wall.id}:panel-${i+1}`,stripNumber:i+1,startFeet:start,endFeet:end,installedWidthInches,
-    rawLengthInches,profilePoints,cutouts,cutReview:profileNeedsReview||overlapping.some(o=>unfit.has(o)),a:at(start),b:at(end),height,cells});
+    rawLengthInches,profilePoints,cutouts,cutReview:profileNeedsReview||overlapping.some(o=>unfit.has(o)),a:at(start),b:at(end),height,
+    ...(band?{baseHeightFeet:band}:{}),cells:strip});
   }
   standardizePanelLengths(panels,{enabled:state.settings?.groupPanelLengths===true,maxLengthFeet:settings.maxLength});
-  const cells=wallCells(wall),area=cells.reduce((sum,c)=>sum+(c.right-c.left)*(c.top-c.bottom),0);
-  rows.push({...wall,edge:index+1,cutReview:profileNeedsReview||unfit.size>0,panels,count:panels.length,length:panels.reduce((n,p)=>Math.max(n,p.length),0),area,cells});
+  rows.push({...wall,edge:index+1,cutReview:profileNeedsReview||unfit.size>0,panels,count:panels.length,length:panels.reduce((n,p)=>Math.max(n,p.length),0),
+   area:cellArea(cells),cells,masonryCells,masonryArea:cellArea(masonryCells)});
  }
  return {settings,rows,count:rows.reduce((n,r)=>n+r.count,0),area:rows.reduce((n,r)=>n+r.area,0),
+  masonryArea:rows.reduce((n,r)=>n+r.masonryArea,0),
   orderArea:rows.reduce((n,r)=>n+r.panels.reduce((sum,p)=>sum+p.length*settings.width/12,0),0),
   oversize:rows.reduce((n,r)=>n+r.panels.filter(p=>p.oversize).length,0)};
 }

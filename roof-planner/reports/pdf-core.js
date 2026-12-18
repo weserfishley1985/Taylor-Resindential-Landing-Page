@@ -163,7 +163,7 @@ async function buildProjectFile(input,mode,includePlans,progress){
   line(40,616,572,616);
   tag('PROJECT GUIDE',40,631);
   const stepped=state.building?.parts?.some(p=>p.stepped);
-  wrap(stepped?'Exterior estimate. Verify roof returns, porch heights, openings and infill. Siding covers all walls including any masonry areas. Confirm product specifications before ordering.':'Planning estimate. Verify opening locations, roof dimensions, allowances and trim with the installer and fabricator before ordering.',40,704,530,9.6,{color:C.muted});
+  wrap(layout.masonryArea?'Exterior estimate. '+num(layout.masonryArea,1)+' sq ft of masonry excluded from siding. Check wall transitions, roof returns, porch heights, openings and infill before ordering.':stepped?'Exterior estimate. Verify returns, porch heights, openings and infill. No masonry is deducted. Confirm wall finishes and product specifications before ordering.':'Planning estimate. Verify opening locations, roof dimensions, allowances and trim with the installer and fabricator before ordering.',40,704,530,9.6,{color:C.muted});
   if(editable)txt('Open this PDF in Taylor Metal Roof Planner to edit the included model and panel settings.',40,732,9.5,{color:C.teal,bold:true,maxWidth:530});
  }
  function viewPage(){
@@ -182,7 +182,7 @@ async function buildProjectFile(input,mode,includePlans,progress){
    y=row(y,[i?'Net siding':'Sloped roof',num(i?layout.area:summary.surface),num(i?layout.orderArea:summary.orderArea),feet(lengths.reduce((m,v)=>Math.max(m,v),0))],w,{right,shade:i===0,h:26});
   }
   line(40,y,572,y);
-  y=wrap('The siding area excludes doors and windows. The order uses full-height wall blanks. Roof blanks include slope and the entered end allowance.',40,y+14,532,10.2,{color:C.muted});
+  y=wrap((layout.masonryArea?num(layout.masonryArea,1)+' sq ft of masonry excluded. ':'')+'Net siding excludes openings. Blanks start at the floor or above masonry. Roof blanks include slope and end allowance.',40,y+14,532,10.2,{color:C.muted});
   y=wrap('Model views are illustrative. Surface colors vary with lighting, and the drawings govern details omitted from the 3D model.',40,y+12,532,10.2,{color:C.muted});
   const warnings=[summary.oversize?summary.oversize+' roof panels':'',layout.oversize?layout.oversize+' wall panels':''].filter(Boolean);
   if(warnings.length)wrap(warnings.join(' and ')+' exceed the current length limits. Review before ordering.',40,y+10,532,10,{color:C.alert,bold:true});
@@ -257,14 +257,14 @@ async function buildProjectFile(input,mode,includePlans,progress){
    y=wrap('Shared edges count once. Edge lengths are not trim order quantities.'+(edges.Unlabeled?' Confirm the unlabeled edges before ordering.':''),40,y+9,530,9.8,{color:C.muted})+15;
   }
   if(y<650&&wall.qty){
-   line(40,y,572,y);tag('SIDING',40,y+14);body(wall.qty+' wall panels are listed separately by wall with full-height order lengths.',40,y+33);
+   line(40,y,572,y);tag('SIDING',40,y+14);body(wall.qty+' siding panels are listed by wall. Check the start height on each elevation.',40,y+33);
   }
  }
  function drawNotes(){
   const parts=state.building?.parts||[];
   const notes=[...new Set(parts.flatMap(p=>p.planSource?.notes||[]))];
   const details=trim.totals||[],warnings=trim.warnings||[];
-  if(!notes.length&&!details.length&&!warnings.length&&!wall.qty)return;
+  if(!notes.length&&!details.length&&!warnings.length&&!wall.qty&&!layout.masonryArea)return;
   page('Field review','Materials and field checks');
   let y=102;
   const space=n=>{if(y+n>730){page('Field review','Field checks, continued');y=105;}};
@@ -278,7 +278,7 @@ async function buildProjectFile(input,mode,includePlans,progress){
    }
    y+=8;
   }
-  if(wall.qty){
+  if(wall.qty||layout.masonryArea){
    section('WALL PANEL TOTALS');
    const widths=[197,65,89,91,90],right=[1,2,3,4];
    const head=()=>{y=row(y,['Wall','Qty','Net sq ft','Blank sq ft','Linear ft'],widths,{head:true,right});};
@@ -290,6 +290,11 @@ async function buildProjectFile(input,mode,includePlans,progress){
    }
    space(30);line(40,y,572,y);y=row(y,['All walls',wall.qty,num(layout.area),num(layout.orderArea),num(totalFeet(wall))],widths,{right,strong:[0,1,2,3,4],h:24})+16;
   }
+  if(layout.masonryArea){
+   section('MASONRY EXCLUDED FROM SIDING');
+   paragraph(num(layout.masonryArea,1)+' sq ft net masonry after deducting openings. Verify transitions and concealed areas.');
+   for(const r of layout.rows.filter(r=>r.masonryArea))paragraph(r.name+'   /   '+num(r.masonryArea,1)+' sq ft   /   '+(r.finish.height?'up to '+feet(r.finish.height)+' above floor':'entire wall'));
+  }
   if(details.length){
    section('TRIM   /   '+trim.settings.stockLength+' FT STOCK');
    const w=[225,85,106,116],right=[1,2,3];
@@ -300,7 +305,7 @@ async function buildProjectFile(input,mode,includePlans,progress){
   }else paragraph('Trim is not included in these panel quantities. Verify trim locations, hems, laps and allowances separately.');
   for(const w of warnings)paragraph(w,C.alert);
   for(const r of layout.rows)if(r.cutReview)paragraph('Review '+r.name+' before ordering. Check the wall profile and openings.',C.alert);
-  if(notes.length){y+=8;section('SOURCE DRAWINGS AND MODEL ASSUMPTIONS');for(const t of notes)paragraph(t);}
+  if(notes.length){y+=8;section('ORIGINAL IMPORT ASSUMPTIONS   /   CHECK AGAINST CURRENT MODEL');for(const t of notes)paragraph(t);}
   if(y>625)space(110);
   y+=8;line(40,y,572,y);y+=14;
   section('BEFORE ORDERING');
@@ -347,7 +352,7 @@ async function buildProjectFile(input,mode,includePlans,progress){
     const first=list[0].p.stripNumber,last=list.at(-1).p.stripNumber;
     tag((first===last?'STRIP '+first:'STRIPS '+first+'-'+last)+'    /    ALL DIMENSIONS IN INCHES',40,101);
     txt('Sheet '+(i+1)+' of '+layouts.length,572,101,9,{align:'right',color:C.muted});
-    wrap(r.infill?'Start at the low corner of each strip. Top and base heights at left and right are measured from that corner. Check the sloped lower cut and flashing clearance on site.':'Measure from the lower left of each installed strip. X is the offset from the left edge. Sill and head are heights above the base. L and R identify the two ends of the strip or opening.',40,119,532,9.6,{color:C.muted});
+    wrap(r.finish?.height?'Siding starts at the top of masonry, '+feet(r.finish.height)+' above the floor. Measure all heights from this base and X offsets from the left edge of the strip.':r.infill?'Start at the low corner of each strip. Top and base heights at left and right are measured from that corner. Check the sloped lower cut and flashing clearance on site.':'Measure from the lower left of each installed strip. X is the offset from the left edge. Sill and head are heights above the base. L and R identify the two ends of the strip or opening.',40,119,532,9.6,{color:C.muted});
     const widths=[39,44,57,57,87,44,44,44,58,58],right=[1,2,3,5,6,7,8,9];
     const lineHeight=Math.min(20,518/list.reduce((sum,g)=>sum+g.rows.length,0));
     const fields=r.infill?['Cut','X left','X right','Low','Base L','Base R']:['Opening','X left','X right','Sill','Head L','Head R'];
@@ -405,7 +410,7 @@ async function buildProjectFile(input,mode,includePlans,progress){
   if(opt.measurements)section('Roof plan',roofPlan);
   if(opt.material){
    section('Order quantities',()=>{drawOrders();drawNotes();});
-   if(wall.qty)section('Wall elevations',()=>drawWallPages(ctx,schedule));
+   if(wall.qty||layout.masonryArea)section('Wall elevations',()=>drawWallPages(ctx,schedule));
    if(wall.qty&&opt.panels)section('Strip details',drawStripDetails);
   }
  }

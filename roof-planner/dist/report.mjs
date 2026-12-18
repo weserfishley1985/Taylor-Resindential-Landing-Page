@@ -27,13 +27,13 @@ function wallMaterials(state){
   const lengths=new Map();
   for(const panel of wall.panels)lengths.set(panel.length,(lengths.get(panel.length)||0)+1);
   const cuts=Array.from(lengths).sort((a,b)=>a[0]-b[0]).map(([length,count])=>count+' × '+feet(length)).join(', ');
-  return '<tr><td>'+escape(wall.name)+'</td><td>'+wall.count+'</td><td>'+escape(cuts||'—')+'</td><td>'+
+  return '<tr><td>'+escape(wall.name)+(wall.masonryArea?' · '+number(wall.masonryArea)+' ft² masonry excluded':'')+'</td><td>'+wall.count+'</td><td>'+escape(cuts||'—')+'</td><td>'+
    (wall.cutReview?'Review wall geometry':wall.panels.some(p=>p.oversize)?'Over maximum length':'Field verify')+'</td></tr>';
  }).join('');
  const profile=getPanelProfile(layout.settings.profileId,'wall');
  const spec=profile?'<p>'+escape(materialName(profile,layout.settings,profile.name))+' · '+escape(layout.settings.colorName||'Custom color')+'</p>':'';
  return '<section><h2>Wall panel quantities</h2>'+spec+'<p>'+layout.count+' panels · '+escape(layout.settings.width)+'″ effective coverage · '+
-  number(layout.area)+' ft² net siding · '+number(layout.orderArea)+' ft² ordered blanks. Wall panel pricing is separate.</p>'+
+  number(layout.area)+' ft² net siding · '+(layout.masonryArea?number(layout.masonryArea)+' ft² masonry excluded · ':'')+number(layout.orderArea)+' ft² ordered blanks. Wall panel pricing is separate.</p>'+
   '<table><thead><tr><th>Wall</th><th>Qty</th><th>Quantity × order length</th><th>Check</th></tr></thead><tbody>'+rows+'</tbody></table></section>';
 }
 

@@ -17,6 +17,13 @@ function drawWallPages(ctx,schedule) {
   const edge=X(row.widthFeet);
   rect(40,123,532,225,C.faint);
 
+  for(const c of row.masonryCells||[]){
+   const a=X(c.left),b=X(c.right),al=Y(c.bottomLeft),bl=Y(c.bottomRight);
+   const ah=Y(c.topLeft),bh=Y(c.topRight);
+   polygon([[a,al],[b,bl],[b,bh],[a,ah]],'#D7C3A8','#D7C3A8',.2);
+   line(a,ah,b,bh,'#816D5A',.65);
+   line(a,al,b,bl,'#816D5A',.65);
+  }
   // A seam stops at the window or door. A cropped or invalid opening cannot
   // extend the vector diagram beyond the installed siding.
   for(const p of row.panels){
@@ -172,13 +179,17 @@ function drawWallPages(ctx,schedule) {
   do{
    const tag='W'+String(index+1).padStart(2,'0');
    page('Wall panels   /   '+tag+(part?'   /   Continued '+(part+1):''),row.name);
-   txt(material,40,103,10,{color:C.teal,bold:true,maxWidth:532});
+   const finish=row.finish?(row.finish.height?'Masonry base to '+feet(row.finish.height)+'   /   Siding above   /   '+wall.name+'   /   '+wall.settings.width+'" coverage':'Full-height masonry   /   No siding panels') : material;
+   txt(finish,40,103,10,{color:C.teal,bold:true,maxWidth:532});
    if(!part){elevation(row);quantities(row);}
    const y=part?127:415;
-   heading(y);
+   if(row.panels.length)heading(y);
    const capacity=part?35:15;
    const chunk=rows.slice(offset,offset+capacity*2);
-   if(!chunk.length)txt('No siding remains on this wall after deducting openings.',40,y+32,10);
+   if(!chunk.length){
+    txt(row.masonryArea?'Masonry covers the wall. No siding is included in the order.':'No siding remains on this wall after deducting openings.',40,y+4,10);
+    if(!part)openingSummary(row,y+38);
+   }
    else if(chunk.length<=10){
     const end=orderTable(chunk,40,y+23,532);
     if(!part)openingSummary(row,end+17);
@@ -191,8 +202,8 @@ function drawWallPages(ctx,schedule) {
    part++;
    if(warnings.length)txt(warnings.join('   /   '),40,681,9.5,{bold:true,color:C.alert,maxWidth:532});
    line(40,698,572,698,C.rule,.7);
-   txt(row.infill?'Read strips from left to right. This infill fits above the lower roof. Check both sloped edges.':'Read strips from left to right. The order includes full-height blanks before opening cuts.',40,705,9.3,{color:C.muted,maxWidth:532});
-   txt(row.infill?'The elevation heights start at floor level. Strip dimensions start at each blank’s low corner.':'"With cuts" counts panels crossing a door or window. Verify top slopes and opening sizes on site.',40,718,9.3,{color:C.muted,maxWidth:532});
+   txt(row.masonryArea?'Tan areas show masonry. '+num(row.masonryArea,1)+' sq ft after openings is excluded from the siding estimate.':row.infill?'Read strips from left to right. This infill fits above the lower roof. Check both sloped edges.':'Read strips from left to right. The order includes full-height blanks before opening cuts.',40,705,9.3,{color:C.muted,maxWidth:532});
+   txt(row.masonryArea?'Verify the finish against elevations. Measure siding from the top of masonry where applicable.':row.infill?'The elevation heights start at floor level. Strip dimensions start at each blank’s low corner.':'"With cuts" counts panels crossing a door or window. Verify top slopes and opening sizes on site.',40,718,9.3,{color:C.muted,maxWidth:532});
   }while(offset<rows.length);
  }
 }

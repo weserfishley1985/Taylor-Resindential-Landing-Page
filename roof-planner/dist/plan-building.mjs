@@ -70,7 +70,9 @@ export function buildPlanProject(current, review, center, newId = () => crypto.r
   const overhang=dimension(layout?.overhang??0,0,20,'roof overhang (ft)');
   const roofWidth=width+2*overhang,roofDepth=depth+2*overhang;
   const lowEave=dimension(height-overhang*pitch/12,0,200,'projected eave height (ft)');
-  const faceCount = (roofType === 'gable' ? 2 : roofType==='hip' ? 4 : 1) + (layout?.canopies.length || 0);
+  const returns=review.returns||[];
+  if(!Array.isArray(returns)||returns.length>4||returns.length&&roofType!=='gable')throw Error('Check the gable returns.');
+  const faceCount = returns.length+(roofType === 'gable' ? 2 : roofType==='hip' ? 4 : 1) + (layout?.canopies.length || 0);
   const name = String(review.name || '').trim() || 'Imported building';
   if (name.length > 46 || /[\u0000-\u001f]/.test(name)) throw Error('Use a building name of up to 46 printable characters.');
 
@@ -175,7 +177,18 @@ export function buildPlanProject(current, review, center, newId = () => crypto.r
     });
   }
   if(layout)addLowerRoofs({layout,width,depth,putRoof});
+  for(const [i,f] of returns.entries()){
+    const side=sides.indexOf(f.side);
+    if(side<0||f.points?.length!==4)throw Error('Check the gable return direction and corners.');
+    candidate.faces.push({id:newId(),name:'Return '+(i+1)+' · '+f.side+' · '+pitch+'/12',type:'Main roof',
+      pitch,bearing:(180-side*90+360)%360,eave:lowEave,independent:true,edges:f.edges,
+      points:f.points.map(p=>toGeo({x:p.x*FT,y:p.y*FT}))});
+  }
   part.roofFaceIds = candidate.faces.slice(faceStart).filter(face => !face.independent).map(face => face.id);
+  for(const f of review.finishes||[]){
+    if(!Number.isInteger(f.wallIndex)||!sides[f.wallIndex])throw Error('Check the wall finish location.');
+    (candidate.wallFinishes||=[]).push({wallId:partId+':'+f.wallIndex,material:'masonry',height:f.height});
+  }
   candidate.wallOpenings ||= [];
   for (const [index, row] of review.openings.entries()) {
     const wallIndex = sides.indexOf(row?.side);

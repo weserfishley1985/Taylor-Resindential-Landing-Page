@@ -14,7 +14,15 @@ The reader accepts up to 250 sheets and 64 MB, with separate text, annotation an
 
 For stepped houses with multiple pitches, include the scaled first-floor framing outlines, a roof plan with directional slope arrows and closed roof outlines over the floor underlay, and labeled elevation heights. Matching exterior corners align the sheets. The highest ridge sets the height of the longest shared ridge. Heights propagate along adjoining roof edges. Detached lower roofs use an estimated wall level checked against post height. Floor plans, schedules and exterior elevation tags locate openings on multiple levels. Gable infill above a shorter roof appears separately on the wall cut list where the rake and recessed wall can be matched.
 
-Review all scaled geometry. Pitch labels alone cannot establish every small roof return. Unconfirmed outlines are flagged in the drawing references. Siding includes the entire wall surface less installed openings. Adjust for other finishes, including masonry, before ordering. Roof area includes overlapping roof planes. The draft represents the exterior envelope and excludes interiors, framing, chimneys and handwritten revisions. Image-only scans, missing annotation layers, unconventional scales, irregular footprints, multiple buildings and unresolvable roof intersections may need manual input. The review form remains available if a complete layout cannot be validated.
+### Roof returns and wall finishes
+
+The planner can recognize a closed return where a 45° miter meets a gable rake and eave. A measured rectangular roof with a centered ridge or a registered multi-pitch roof can supply the pitch and height. The return appears as its own plane with separate cuts in the roof list. Check whether narrow strips need panels or flashing. Unmatched details may be omitted.
+
+The reader checks scaled vector elevations for irregular stone hatching or staggered brick and block courses. A continuous cap can locate the top of a masonry base. Specific finish notes such as “East wall finish — stone veneer” and “South wall finish — 36″ brick wainscot” can also assign a finish. General masonry specifications do not identify exterior finishes. The draft retains siding when it cannot confirm masonry. Raster images alone cannot determine finishes.
+
+Choose **Review drawing references** and then **Review wall finishes**, or use **Wall finishes** under Wall panels. Select **Siding**, **Masonry**, or **Siding over masonry** for each wall. Enter a base height in feet for a split finish and select **Apply finishes**. **Undo** reverses the change. Masonry appears in tan. Siding quantities exclude masonry and openings. Cut heights on mixed walls start at the top of the masonry. Check concealed transitions. Upper gable infill is still estimated as siding. Partial-width veneer, alternating materials on the same wall and irregular transitions require separate review.
+
+Review all scaled geometry. Roof area includes overlapping roof planes. The draft represents the exterior envelope and excludes interiors, framing, chimneys and handwritten revisions. Image-only scans, missing annotation layers, unconventional scales, irregular footprints, multiple buildings and unresolvable roof intersections may need manual input. The review form remains available if a complete layout cannot be validated.
 
 ## Open a plan or a saved project
 
@@ -111,7 +119,7 @@ In **Panels & 3D**, open **Wall panel settings & quantities**, set the effective
 
 **Match lengths within 1 inch** groups blanks on each individual wall or roof plane. The longest required blank in a group is at most one inch longer than the shortest, before rounding. Each group orders the longest blank rounded up to a whole inch. A blank within the stock limit stays within that limit. Strip locations, installed profiles and opening dimensions remain the field-cut reference. The order includes full-height blanks around openings and effective coverage width for partial edge strips.
 
-Saving uses project format 11. Projects from versions 2–7 open with length matching off to preserve their estimates. New projects start with length matching on.
+Saving uses project format 13. Versions 2–12 open with the original siding assumptions. Rebuild from original plans to run the latest recognition, or set the finishes manually on an older project. Projects from versions 2–7 open with length matching off to preserve their estimates. New projects start with length matching on.
 
 ## Taylor Metal panel profiles and finishes
 

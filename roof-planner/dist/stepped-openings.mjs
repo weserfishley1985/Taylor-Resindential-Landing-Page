@@ -158,7 +158,7 @@ function register(rows,tags,scales){
   if(fits.length && fits[0].pairs.length!==fits[1]?.pairs.length)return fits[0];
 }
 
-function measure(view,lines,paths,rows,tags,number){
+function measure(view,lines,paths,rows,tags,number,views){
   const scales=[...new Set(lines.map(l=>drawingScale([l])).filter(Boolean))];
   if(!scales.length || scales.length>10)return [];
   const fit=register(rows,tags,scales);
@@ -177,6 +177,7 @@ function measure(view,lines,paths,rows,tags,number){
     Math.min(p[0].x,p[1].x)<=x0 && Math.max(p[0].x,p[1].x)>=x1).map(p=>p[0].y);
   if(!floors.length || Math.max(...floors)-Math.min(...floors)>scale*.08)return [];
   const floor=median(floors);
+  if(pairs.length>=2)views.push({side:rows[0].side,number,x:median(pairs.map(p=>p.x)),y:floor,scale});
   const result=[];
   for(const {l,r} of pairs){
     const {height,width,kind,number:table}=r.spec;
@@ -189,7 +190,7 @@ function measure(view,lines,paths,rows,tags,number){
 }
 
 export async function readSteppedOpenings(doc,wallInfo){
-  const sheets=doc.pages.map(sheet);
+  const sheets=doc.pages.map(sheet),views=[];
   const byTag=schedule(sheets),notes=[],observed=new Map();
   const incomplete=()=>({openings:[],notes:['Check the opening schedules, framing gaps and elevation tags. No openings could be confirmed.']});
   if(!doc.paths || !byTag.size || byTag.size>200)return incomplete();
@@ -204,7 +205,7 @@ export async function readSteppedOpenings(doc,wallInfo){
       const rows=placed.filter(r=>r.side===side);
       const labels=tags.filter(l=>titles.filter(h=>h.y>l.y).sort((a,b)=>
         Math.hypot(mid(a)-mid(l),a.y-l.y)-Math.hypot(mid(b)-mid(l),b.y-l.y))[0]===t);
-      for(const row of measure(t,lines,paths,rows,labels,number)){
+      for(const row of measure(t,lines,paths,rows,labels,number,views)){
         const key=[row.id,row.wallIndex,row.offset].join('/');
         if(!observed.has(key))observed.set(key,row);
         else if(observed.get(key)?.sill!==row.sill)observed.set(key,null);
@@ -217,5 +218,5 @@ export async function readSteppedOpenings(doc,wallInfo){
   if(mismatches.length)notes.push('Check schedule quantities for '+mismatches.slice(0,12).map(([id])=>id).join(', ')+'. Only confirmed exterior gaps were placed.');
   if(openings.length<placed.length)notes.push('Some framing gaps had no consistent elevation measurement. Check all omitted doors and windows.');
   notes.push(openings.length+' openings use nominal schedule sizes, positions from wall framing and estimated sills from elevation tags rounded to 1 in. Verify against the plans.');
-  return {openings:openings.map(({id,...row})=>row),notes};
+  return {openings:openings.map(({id,...row})=>row),notes,views};
 }

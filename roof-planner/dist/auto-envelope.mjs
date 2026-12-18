@@ -1,3 +1,4 @@
+import {gableReturns} from './roof-network.mjs';
 import {linesOn,drawingScale} from './cad-measurements.mjs';
 import {dimensionFeet} from './plan-recognition.mjs';
 
@@ -97,7 +98,7 @@ export async function readEnvelope(doc,known,front='South'){
   const list=offers.get(k)||[];
   list.push({v,source:'Sheet '+page.number+' · '+how});offers.set(k,list);
  };
- const views=[];
+ const views=[],gables=[];
  for(const page of doc.pages){
   const lines=linesOn(page);
   const floor=lines.some(t=>floorName.test(t.text)),roof=lines.some(t=>roofName.test(t.text));
@@ -143,6 +144,7 @@ export async function readEnvelope(doc,known,front='South'){
     for(const b of fits){
      const shape=identifyRoof(b,seg,scale);
      if(!shape)continue;
+     if(shape.roofType==='gable')gables.push({box:b,scale,number:page.number,ridge:shape.ridge});
      const how='Roof outline and '+(shape.roofType==='hip'?'four hip lines.':'centered ridge.');
      for(const [k,value] of Object.entries(shape))offer(k,value,page,how);
      offer('overhang',wholeInch((b.width-w)/2),page,'Scaled difference between eave outline and wall dimensions.');
@@ -163,5 +165,11 @@ export async function readEnvelope(doc,known,front='South'){
   }
   if(known[key]==null){values[key]=items[0].v;sources[key]=items[0].source;}
  }
- return {values,sources,notes,conflict:notes.length>0};
+ const result={values,sources,notes,conflict:notes.length>0};
+ if(gables.length===1&&!result.conflict){
+  const {box,scale,number,ridge}=gables[0];
+  const faces=gableReturns(await doc.paths(number),box,scale,ridge);
+  if(faces.length)result.returns={faces,ridge,number};
+ }
+ return result;
 }
