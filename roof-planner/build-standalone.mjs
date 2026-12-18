@@ -43,6 +43,10 @@ const output=template.replace("<link rel=\"stylesheet\" href=\"vendor/leaflet.cs
   .replace("<script src=\"vendor/leaflet.js\"></script><script type=\"module\" src=\"app.mjs\"></script>",()=>scripts);
 if(!output.includes('id="three-source"')||!output.includes('id="savePreview"'))throw Error('Planner template is missing its entry points.');
 const shared=sharedPage(output,poster);
-await mkdir(new URL('share/',root),{recursive:true});
-await writeFile(new URL('index.html',root),output);
-await writeFile(new URL('share/index.html',root),shared);
+// The published entry points now preserve existing links. Keep archived builds local.
+const target=new URL('./local-preview/',root);
+await mkdir(new URL('share/',target),{recursive:true});
+await writeFile(new URL('index.html',target),output);
+await writeFile(new URL('share/index.html',target),shared);
+
+console.log('Archived preview written to local-preview/. Publish planner changes from Get-Your-Sheet-Together.');

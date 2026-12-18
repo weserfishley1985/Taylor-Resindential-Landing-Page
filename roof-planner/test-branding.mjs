@@ -7,6 +7,16 @@ assert.equal(REPORT_APP,'Get Your Sheet Together');
 assert.equal(REPORT_TAGLINE,'Plan your entire metal exterior in one place');
 for(const [file,count] of [['dist/index.html',1],['index.html',1],['share/index.html',3]]){
   const html=read(file);
+  if(file!=='dist/index.html'){
+    const route='/Get-Your-Sheet-Together/'+(file.startsWith('share/')?'share/':'');
+    assert.ok(html.includes('href="'+route+'"'));
+    assert.ok(html.includes('target.hash = location.hash;'));
+    assert.ok(html.includes('target.search = location.search;'));
+    assert.ok(html.includes('location.replace(target.href)'));
+    assert.ok(html.includes(REPORT_APP) && html.includes(REPORT_TAGLINE));
+    assert.ok(!/\b[a-f0-9]{64}\b/i.test(html));
+    continue;
+  }
   const masthead='<strong>'+REPORT_APP+'</strong><small>'+REPORT_TAGLINE+'</small>';
   assert.equal(html.split(masthead).length-1,count,file);
   assert.ok(html.includes('<meta name="description" content="'+REPORT_TAGLINE+'">'));
@@ -19,6 +29,5 @@ for(const [file,count] of [['dist/index.html',1],['index.html',1],['share/index.
   // Supplier URLs and catalog part numbers stay intact.
   assert.equal(/\btaylor[\s_-]+metal\b/i.test(html),false,file);
 }
-assert.ok(read('index.html').includes("a.download='Get-Your-Sheet-Together.html'"));
 assert.ok(read('shared-source/share-ui.js').includes(" | "+REPORT_APP));
-console.log('Planner, download, shared viewer and report branding passed.');
+console.log('Legacy links and archived planner branding passed.');

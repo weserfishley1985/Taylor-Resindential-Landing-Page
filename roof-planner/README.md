@@ -2,6 +2,8 @@
 
 Plan your entire metal exterior in one place
 
+> **Legacy links.** Use the [new site](https://weserfishley1985.github.io/Get-Your-Sheet-Together/) and [current source](https://github.com/weserfishley1985/Get-Your-Sheet-Together) for new work. Keep both index pages here as redirects for old links. The archived build writes only to the ignored local-preview directory. The remaining build and development instructions below describe the original deployment.
+
 Build a 3D exterior from blueprints or trace the roof over aerial imagery. Choose roof and wall panels, review openings and masonry, then download cut lists and project reports.
 
 ## Build directly from blueprints
@@ -42,7 +44,7 @@ Run `node build-standalone.mjs` with Node 22 or newer. It writes both `index.htm
 
 ## Use the app
 
-[Open the customer app](https://weserfishley1985.github.io/Taylor-Resindential-Landing-Page/roof-planner/)
+[Open the customer app](https://weserfishley1985.github.io/Get-Your-Sheet-Together/)
 
 1. Start typing an address, choose an autocomplete result, and confirm the building on the aerial map.
 2. Use Auto-outline and click a building to create an editable overall-boundary snap guide, or proceed without one.
@@ -98,7 +100,7 @@ Serve `dist/` from an HTTP server for local browser testing. Direct `file:` load
 
 ## GitHub Pages
 
-GitHub Pages publishes this folder from the `main` branch of `weserfishley1985/Taylor-Resindential-Landing-Page`. Edit the modules in `dist/` and run `node build-standalone.mjs` from `roof-planner/` to regenerate the customer-facing `index.html`. Commit source and output together. The home page of the residential site is maintained separately.
+The HTML entry points in this directory preserve earlier bookmarks. Development and publishing moved to the [standalone repository](https://github.com/weserfishley1985/Get-Your-Sheet-Together).
 
 ## License
 
