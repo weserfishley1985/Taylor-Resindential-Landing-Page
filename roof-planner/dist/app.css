@@ -99,3 +99,12 @@
  #panelSchedule .cl-title{font-size:1rem}
  #panelSchedule .cl-wall-head span{display:block}
 }
+/* Local blueprint import */
+#buildFromPdf{grid-column:1/-1;background:#5edcf5;color:#062436;font-weight:700;min-height:42px;border:1px solid #88eaff}
+#buildFromPdf:hover{background:#94edff}
+#autoBuildResult{width:100%;white-space:normal;line-height:1.45;text-align:left;background:#113348;border:1px solid #3388a4;color:#ffe0aa;font-size:12px;margin:8px 0 10px;overflow-wrap:anywhere;padding:12px}
+#autoBuildResult strong,#autoBuildResult span{display:block;color:#f0fbff;font-size:13px}
+#autoBuildResult span{margin:5px 0;font-size:12px}
+#autoBuildResult span:last-child{color:#74e3ff;font-weight:bold;margin:6px 0 0}
+.pi-dialog .pi-fields .pi-missing{outline:1px solid #f6bc6b}
+.pi-dialog .pi-status{font-weight:600}

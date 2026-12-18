@@ -26,13 +26,7 @@ function overlapsFootprint(points, origin, anchor, halfWidth, halfDepth) {
 
 // A lower canopy can pass beneath an upper overhang. Only the main roof
 // determines the wall profiles. Every canopy keeps its own eave and edge runs.
-function addShedLayout({layout, width, depth, height, pitch, side, name, putRoof}) {
-  const overhang = dimension(layout.overhang, 0, 20, 'main overhang (ft)');
-  const eave = dimension(height - overhang * pitch / 12, 0, 200, 'projected roof eave (ft)');
-  putRoof({
-    name:name + ' — main roof', side, pitch, eave,
-    west:-overhang, south:-overhang, east:width + overhang, north:depth + overhang
-  });
+function addLowerRoofs({layout, width, depth, putRoof}) {
   for (const canopy of layout.canopies) {
     const {side, name, posts} = canopy;
     if (!sides.includes(side)) throw Error('Choose the canopy wall.');
@@ -62,16 +56,19 @@ export function buildPlanProject(current, review, center, newId = () => crypto.r
   const height = dimension(review.wallHeight, 1, 200, 'wall height (ft)');
   const pitch = dimension(review.pitch, 0, 24, 'roof pitch per 12');
   const roofType = review.roof ?? 'gable';
-  if (!['gable', 'shed', 'flat'].includes(roofType)) throw Error('Choose a supported roof shape.');
+  if (!['gable', 'shed', 'flat','hip'].includes(roofType)) throw Error('Choose a supported roof shape.');
   if (roofType === 'gable' && !['EW', 'NS'].includes(review.ridge)) throw Error('Choose a ridge direction.');
   if (roofType === 'shed' && !sides.includes(review.downslope)) throw Error('Choose which side has the low eave.');
   if (roofType === 'flat' ? pitch !== 0 : pitch <= 0) throw Error('A flat roof needs zero pitch. A pitched roof needs a positive pitch.');
   if (!Array.isArray(review.openings) || review.openings.length > 200) throw Error('Review the list of openings (maximum 200).');
-  const layout = review.shedLayout;
-  if (layout && (roofType !== 'shed' || !Array.isArray(layout.canopies) || layout.canopies.length > 32)) {
-    throw Error('Review the single-slope roof layout and its attached canopies.');
+  const layout = review.shedLayout || review.roofLayout;
+  if (layout && ((review.shedLayout && roofType !== 'shed') || !Array.isArray(layout.canopies) || layout.canopies.length > 32)) {
+    throw Error('Review the roof layout and attached canopies.');
   }
-  const faceCount = roofType === 'gable' ? 2 : 1 + (layout?.canopies.length || 0);
+  const overhang=dimension(layout?.overhang??0,0,20,'roof overhang (ft)');
+  const roofWidth=width+2*overhang,roofDepth=depth+2*overhang;
+  const lowEave=dimension(height-overhang*pitch/12,0,200,'projected eave height (ft)');
+  const faceCount = (roofType === 'gable' ? 2 : roofType==='hip' ? 4 : 1) + (layout?.canopies.length || 0);
   const name = String(review.name || '').trim() || 'Imported building';
   if (name.length > 46 || /[\u0000-\u001f]/.test(name)) throw Error('Use a building name of up to 46 printable characters.');
 
@@ -96,7 +93,7 @@ export function buildPlanProject(current, review, center, newId = () => crypto.r
   const origin = candidate.origin;
   const anchor = project(anchorGeo, origin);
   const polygons = [...parts.map(p => p.footprint), ...candidate.faces.map(f => f.points)];
-  if (polygons.some(p => overlapsFootprint(p, origin, anchor, width * FT / 2, depth * FT / 2))) {
+  if (polygons.some(p => overlapsFootprint(p, origin, anchor, roofWidth * FT / 2, roofDepth * FT / 2))) {
     throw Error('The imported footprint overlaps an existing roof or building. Move the map center to the intended location and retry.');
   }
 
@@ -110,7 +107,7 @@ export function buildPlanProject(current, review, center, newId = () => crypto.r
   parts.push(part);
   candidate.building = {kind:'multi-gable', parts};
 
-  if (layout) {
+  const edgeCorners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>toGeo({x:x*roofWidth*FT/2,y:y*roofDepth*FT/2}));
     function putRoof({west, south, east, north, name, side, pitch, eave, independent, posts}) {
       const center = {x:anchor.x + ((west + east) / 2 - width / 2) * FT,
                       y:anchor.y + ((south + north) / 2 - depth / 2) * FT};
@@ -129,12 +126,26 @@ export function buildPlanProject(current, review, center, newId = () => crypto.r
         type:independent ? 'Porch' : 'Main roof', independent, posts
       });
     }
-    addShedLayout({layout, width, depth, height, pitch, side:review.downslope, name, putRoof});
+  if(roofType==='hip'){
+    // Four equal slopes meet along a ridge parallel to the long eave.
+    const dx=Math.max(0,roofWidth-roofDepth)*FT/2,dy=Math.max(0,roofDepth-roofWidth)*FT/2;
+    const tops=[[-dx,-dy],[dx,-dy],[dx,dy],[-dx,dy]].map(([x,y])=>toGeo({x,y}));
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4;
+      const hasRidge=i%2===0?dx>1e-7:dy>1e-7;
+      const points=[edgeCorners[i],edgeCorners[j],tops[j]];
+      if(hasRidge)points.push(tops[i]);
+      candidate.faces.push({id:newId(),name:name+' — '+sides[i]+' hip',type:'Main roof',points,
+        pitch,bearing:[180,90,0,270][i],eave:lowEave,edges:hasRidge?['Eave','Hip','Ridge','Hip']:['Eave','Hip','Hip']});
+    }
+  } else if(layout && roofType==='shed'){
+    putRoof({name:name+' — main roof',side:review.downslope,pitch,eave:lowEave,
+      west:-overhang,south:-overhang,east:width+overhang,north:depth+overhang});
   } else if (roofType === 'gable') {
     const northSouth = review.ridge === 'NS';
     const roof = gableHouseTemplate({
-      widthFeet:northSouth ? depth : width, depthFeet:northSouth ? width : depth,
-      eaveHeight:height, pitch, name
+      widthFeet:northSouth ? roofDepth : roofWidth, depthFeet:northSouth ? roofWidth : roofDepth,
+      eaveHeight:lowEave, pitch, name
     });
     const roofGeo = p => toGeo(northSouth ? {x:-p.y, y:p.x} : p);
     const exposedSides = northSouth ? ['East', 'West'] : ['South', 'North'];
@@ -158,9 +169,10 @@ export function buildPlanProject(current, review, center, newId = () => crypto.r
     candidate.faces.push({
       id:newId(), name:`${name} — ${roofType} roof`, type:'Main roof',
       pitch, bearing:roofType === 'flat' ? 0 : bearings[review.downslope], eave:height,
-      points:footprint.map(p => ({...p})), edges
+      points:edgeCorners, edges
     });
   }
+  if(layout)addLowerRoofs({layout,width,depth,putRoof});
   part.roofFaceIds = candidate.faces.slice(faceStart).filter(face => !face.independent).map(face => face.id);
   candidate.wallOpenings ||= [];
   for (const [index, row] of review.openings.entries()) {

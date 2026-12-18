@@ -1,5 +1,15 @@
 # Release record
 
+## Build from PDF — December 18, 2026
+
+R3. Format 11 is unchanged. Roll back the roof-planner subtree to a6e65098af859d65e49d1c242559cfce43829d5d. Both pages use the same implementation. The original encrypted project and PDF are unchanged.
+
+**Build from PDF** bypasses every saved-model and report match. The reader combines imperial text, displayed vector coordinates, floor, roof and elevation geometry, schedules and calibrated elevation pixels. It checks wall fit, overlapping openings and project validity before changing the workspace. A draft card identifies the starting measurements and links to assumptions, omissions and sources. Undo restores the previous project. Existing reviewed models and editable reports remain available through **Open project or plans**. The separate review action supports manual corrections.
+
+PASS locally for the candidate. 31 Node suites including synthetic geometry, statement conflicts, nested rooms, opening fit, projected roof areas, page transforms, limits and save/open. Browser tests covered five fresh PDF sets with varied dimensions, pitch, gable orientation, hip outlines and a single slope. Two incomplete or inconsistent sets went to review. Desktop, touch-width compatibility mode and the full shared planner built two independent reference exteriors from raw PDFs. Tests checked saved geometry, takeoffs, cancellation, Undo, direct report download, reopening earlier reports, encrypted share controls and blocked external requests. Hosted verification is separate.
+
+Scope is a planning estimate for a rectangular shell. Confirm scaled measurements, overhangs, secondary roofs, openings, supports, panel specifications and all revisions. Some marked elevation sets give an approximate rounded length. Image-only text, arbitrary roof networks, interiors and structural engineering are outside the automatic workflow. The draft uses 16-inch roof and siding presets independently of the drawing.
+
 ## PDF import and editable models — December 18, 2026
 
 R3. Format 11, compatible with 2–10. Restore the roof-planner subtree from 65275a9b4335e8c0950ecc4a629410dd577b9c23 to recover the prior format 10 main app and the independent shared app. No change to the original encrypted project or drawings.

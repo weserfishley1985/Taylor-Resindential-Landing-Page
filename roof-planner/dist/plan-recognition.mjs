@@ -95,7 +95,7 @@ function preparedLines(lines){
 export function recognizePlan(pages) {
   const candidates=new Map();
   const notes=[],openingRows=[],elevationLabels=[];
-  const descriptors={width:'Building width',depth:'Building depth',wallHeight:'Wall height',pitch:'Pitch',ridge:'Ridge direction',roofType:'Roof form',downslope:'Downslope direction'};
+  const descriptors={width:'Building width',depth:'Building depth',wallHeight:'Wall height',pitch:'Pitch',ridge:'Ridge direction',roofType:'Roof form',downslope:'Downslope direction',overhang:'Overhang'};
   function offer(key,value,source) {
     if (value===null || value===undefined || value==='') return;
     if (!candidates.has(key)) candidates.set(key,new Map());
@@ -130,15 +130,23 @@ export function recognizePlan(pages) {
       const text=line.text;
       const src=evidence(text);
       offer('width',labeledDimension('(?:(?:overall\\s+)?building|overall)\\s+width',text),src);
-      offer('depth',labeledDimension('(?:(?:overall\\s+)?building|overall)\\s+depth',text),src);
+      offer('depth',labeledDimension('(?:(?:overall\\s+)?building|overall)\\s+(?:depth|length)',text),src);
+      const size=/^(?:building (?:size|footprint|dimensions)|footprint)\s*[:=]?\s*(.+)$/i.exec(text);
+      const pair=size&&dims.exec(size[1]);
+      if(pair && pair.index===0){
+        offer('width',dimensionFeet(pair[1]),src);
+        offer('depth',dimensionFeet(pair[2]),src);
+      }
+      if(/^(?:(?:uniform|typical|roof) )?overhang\s*[:=]/i.test(text))
+        offer('overhang',labeledDimension('overhang',text),src);
       offer('wallHeight',labeledDimension('(?:eave|wall)\\s+(?:height|ht\\.?)',text),src);
       const pitch=/\b(?:roof\s+(?:pitch|slope)|pitch)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(?:\/|:|in)\s*12\b/i.exec(text)
         || /(?:^|\s)(\d+(?:\.\d+)?)\s*(?:\/|:|in)\s*12\s+(?:roof\s+)?(?:pitch|slope)\b/i.exec(text);
       if (pitch && Number(pitch[1])<=24) offer('pitch',Number(pitch[1]),src);
       const ridge=/\bridge(?:\s+direction|\s+runs)?\s*[:=]?\s*(east\s*[-/]\s*west|west\s*[-/]\s*east|north\s*[-/]\s*south|south\s*[-/]\s*north|[EW]\s*[-/]\s*[EW]|[NS]\s*[-/]\s*[NS])\b/i.exec(text);
       if (ridge && !/^([NEWS])\s*[-/]\s*\1$/i.test(ridge[1])) offer('ridge',/^[EW]/i.test(ridge[1])?'EW':'NS',src);
-      const form=/\b(?:roof\s+(?:type|form)\s*[:=]?\s*(gable|shed|flat)|(gable|shed|flat)\s+roof)\b/i.exec(text);
-      if (form) offer('roofType',(form[1]||form[2]).toLowerCase(),src);
+      const form=/\b(?:roof(?:\s+(?:type|form))?\s*[:=]?\s*(gable|shed|flat|hip(?:ped)?|single[- ]slope)|(gable|shed|flat|hip(?:ped)?|single[- ]slope)\s+roof)\b/i.exec(text);
+      if (form) offer('roofType',(form[1]||form[2]).toLowerCase().replace(/^hipped$/,'hip').replace(/^single[- ]slope$/,'shed'),src);
       const slope=new RegExp('\\b(?:downslope(?:\\s+direction)?|roof\\s+slopes?\\s+to(?:\\s+the)?)\\s*[:=]?\\s*'+sideName+'\\b','i').exec(text);
       if (slope) offer('downslope',direction(slope[1]),src);
       const row=openingRow(text,src,sheetSide);
@@ -201,5 +209,6 @@ export function recognizePlan(pages) {
   if (openingRows.length>200) notes.push('Review the opening count. The preview accepts up to 200 candidate rows.');
   if (openingRows.length) notes.push('Check the installed count against each sheet. One schedule tag may represent several openings. Offsets run from wall start to the opening jamb.');
   if (elevationLabels.length) notes.push('Elevation views include '+[...new Set(elevationLabels.map(label=>'sheet '+label.page+' '+label.side))].slice(0,20).join(', ')+'.');
-  return {values,sources,openings,notes,elevations:elevationLabels};
+  return {values,sources,openings,notes,elevations:elevationLabels,frontSide:cad.frontSide,
+    conflict:disagree||[...candidates.values()].some(choices=>choices.size>1)};
 }

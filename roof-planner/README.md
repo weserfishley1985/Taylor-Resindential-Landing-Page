@@ -2,13 +2,23 @@
 
 An interactive web application for tracing roof planes over aerial imagery, labeling roof edges, applying per-plane pitch, reviewing estimated roof area, laying out metal panels, and inspecting a 3D visualization.
 
+## Build directly from blueprints
+
+Choose **Build from PDF** and select the original drawing set. In the shared viewer, open **Full planner** first. This command reads the displayed sheets locally, bypassing the reviewed drawing library, saved projects and model attachments. When the measurements agree it starts a new editable exterior model in 3D. **Undo** brings back the preceding project. **Save project** downloads a local copy. The published link remains unchanged.
+
+For best results include a dimensioned floor plan, roof plan and the four exterior elevations in one PDF with searchable imperial measurements. Include the foundation sheet for canopy posts. The reader can combine dimension chains, labels, scaled linework, opening schedules and some rendered elevation outlines. A labeled footprint uses width × depth, with width east–west. Each wall's opening offsets run from left to right when facing that wall from outside. Keep dimensions and pitch labels legible and include the plotted scale for each view.
+
+The draft card opens **Drawing references** with measurements, assumptions and omissions. Check the roof edges and slopes, overhangs, supports, openings and any markup before relying on panel counts. The starting products are 16-inch Versa-Span and 16-inch Polar White Board and Batten. These are editable defaults. Check all product settings against the job specifications.
+
+Automatic geometry covers a rectangular exterior with a single-slope, flat, centered gable or equal-pitch hip roof. Some single-slope roof sets also support independent lower canopies and posts. Four labeled compass elevations can support a scaled gable estimate with readable eave, peak and pitch text. The length estimate rounds to a foot. Image-only scans, irregular or multi-building plans, complex intersections and conflicting dimensions may require manual work. The reader does not model interiors or apply handwritten revisions. A review form opens when the essential geometry is unresolved. The PDF limit is 64 MB and 100 sheets.
+
 ## Open a plan or a saved project
 
 Choose **Open project or plans**, or drop a file on the workspace. Files are read locally. Save any work you want to keep before replacing a project.
 
 - **Reviewed drawings.** Choose **Open saved 3D model**, then **Open project** if prompted. A renamed original works offline. The online planner can also recognize a losslessly re-saved copy when all drawing streams, text positions and markups still match. Verify revisions against the drawings.
 - **Drawing review.** Use the review form to change measurements or append a building. Check roof heights, overhangs, supports and selected openings. Select the confirmation box and choose **Add building to project**. For a tapered opening the two heights follow the wall direction. Review angled casing separately.
-- **Unfamiliar drawings.** Explicit labels and some coordinated CAD sheets can supply a starting footprint and pitch. The planner checks dimension chains, scale and floor area and compares elevation heights against pitch. Check the results. Scans, mixed slopes, openings and lower roof locations may need manual input. PNG, JPEG and WebP images open for review.
+- **Unfamiliar drawings.** Opening or dropping a new PDF also tries to build an exterior draft. Choose **Import building plans** to review before adding a section. PNG, JPEG and WebP images open for review.
 - **Project PDFs.** The online **Download PDF** command with **Full project report** includes an editable model attachment. Open that PDF through the same file picker. Some older reports can be matched by the complete printed schedules. For other reports without a model, use the original blueprints or project JSON. Printing a PDF again or flattening it may discard the attachment.
 - **Backups.** Choose **Save project** to keep the complete workspace, original map placement, quote and drawing references. A PDF model contains geometry, labels, openings and panel settings at a neutral origin. The visible report can still contain pricing, customer information and source sheets. Share accordingly.
 

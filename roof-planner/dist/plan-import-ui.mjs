@@ -1,7 +1,7 @@
 import {readPlanPdf} from './plan-reader.mjs';
 import {readReportModel} from './report-import.mjs';
 import {lookupDrawingCopy} from './reviewed-plans.mjs';
-import {recognizePlan} from './plan-recognition.mjs';
+import {analyzeBlueprint} from './auto-building.mjs';
 import {detectElevationOpenings} from './plan-contours.mjs';
 
 const kinds=['Door','Window','Garage door'];
@@ -42,6 +42,24 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
   const openButton=button('Import building plans',()=>{if(canStart?.()!==false) dialog.showModal();});
   openButton.id='importBuildingPlan';
   anchor.after(openButton);
+  const pdfPicker=el('input');
+  pdfPicker.type='file';pdfPicker.accept='.pdf,application/pdf';pdfPicker.hidden=true;
+  pdfPicker.addEventListener('change',()=>{
+    const selected=pdfPicker.files[0];pdfPicker.value='';
+    if(selected)void routeFile(selected,'build');
+  });
+  const fromPlans=button('Build from PDF',()=>{if(canStart?.()!==false)pdfPicker.click();});
+  fromPlans.id='buildFromPdf';
+  fromPlans.title='Read the sheets directly and start an editable project. Undo restores the previous project.';
+  const compact=matchMedia('(max-width:880px)');
+  function positionAction(){
+    const download=document.querySelector('#savePreview');
+    if(compact.matches&&download) download.before(fromPlans);
+    else if(compact.matches&&document.querySelector('.header-actions'))document.querySelector('.header-actions').prepend(fromPlans);
+    else anchor.parentElement.prepend(fromPlans);
+  }
+  positionAction();compact.addEventListener('change',positionAction);
+  document.body.append(pdfPicker);
   const style=el('style',".pi-dialog{box-sizing:border-box;width:min(1120px,96vw);max-width:96vw;max-height:92vh;padding:0;overflow:auto;background:#10283c;color:#edf5fb;border:1px solid #47718c;border-radius:12px}\n.pi-dialog [hidden]{display:none!important}.pi-dialog::backdrop{background:#061321bd}.pi-dialog h2,.pi-dialog h3{margin:0;color:#f4fbff}\n.pi-dialog>header{position:static;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:#0d2234;height:auto;min-height:0;border-bottom:1px solid #335369}\n.pi-body{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:20px;padding:18px}\n.pi-body section{min-width:0}.pi-body section>*,.pi-body details>*{margin:0 0 12px}\n.pi-dialog label{display:block;margin:0;color:#c9dfec;font-size:13px;line-height:1.4}\n.pi-dialog button,.pi-dialog select,.pi-dialog input{font:inherit;box-sizing:border-box}\n.pi-dialog input:not([type=checkbox]),.pi-dialog select{margin-top:3px;padding:7px;min-height:38px;width:100%;color:#f0f8ff;background:#112738;border:1px solid #527082;border-radius:5px}\n.pi-dialog button,.pi-dialog summary{cursor:pointer}.pi-dialog button{min-height:38px;white-space:normal}\n.pi-dialog button:disabled{opacity:.55;cursor:default}\n.pi-dialog :focus-visible{outline:3px solid #5be3ff;outline-offset:2px}\n.pi-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pi-opening-fields{grid-template-columns:repeat(3,minmax(0,1fr))}\n.pi-help,.pi-ref,.pi-status,.pi-error{line-height:1.4;overflow-wrap:anywhere}.pi-help,.pi-ref{font-size:12px;color:#b6cddc}\n.pi-ref{color:#a0def2}.pi-status{color:#a9f0e5}.pi-error{color:#ffd1ab}\n.pi-dialog ul{padding-left:19px}.pi-dialog li{font-size:13px;margin:5px 0}\n.pi-dialog summary{font-weight:650;color:#a9edff;padding:6px 0}.pi-actions{display:flex;gap:6px;flex-wrap:wrap}\n.pi-scroll{max-width:100%;overflow:auto;margin:6px 0}\n.pi-sheet{width:100%;position:relative;line-height:0;background:#fff}\n.pi-large .pi-sheet{width:1100px}.pi-sheet canvas{width:100%;height:auto;display:block;max-width:none}\n.pi-sheet svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n.pi-rows{display:grid;gap:8px}.pi-rows fieldset{margin:0;min-width:0;padding:10px;border:1px solid #39596f;border-radius:6px}\n.pi-dialog .pi-use{display:inline-flex;gap:5px;align-items:center}.pi-dialog .pi-check{display:flex;gap:8px;align-items:flex-start;padding:10px 0}\n.pi-dialog input[type=checkbox]{width:18px;height:18px;flex-shrink:0;accent-color:#47cbf0}\n@media(max-width:760px){.pi-body{grid-template-columns:minmax(0,1fr);padding:12px}.pi-dialog{max-height:94dvh}.pi-dialog>header{padding:10px}.pi-dialog button{min-height:44px}}\n@media(max-width:410px){.pi-opening-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}");document.head.append(style);
   const dialog=el('dialog',undefined,'pi-dialog');
   dialog.setAttribute('aria-labelledby','pi-title');
@@ -52,7 +70,15 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
   file.accept='.pdf,image/png,image/jpeg,image/webp';
   const changeFile=button('Choose another file',()=>file.click());
   source.append(changeFile);
-  source.append(el('p','Choose blueprints or a full project PDF. PNG, JPEG and WebP drawings also work. Files are read in this browser.','pi-help'));
+  const helper=el('p',undefined,'pi-help');source.append(helper);
+  const formats=file.accept;
+  function modeHelp(mode){
+    heading.textContent=mode==='build'?'Build from PDF':'Import building plans';
+    file.accept=mode==='build'?pdfPicker.accept:formats;
+    helper.textContent=mode==='build'?
+      'The planner reads the sheets in this browser and creates an editable exterior draft. It skips saved models. Undo restores the previous project.':
+      'Choose a blueprint, full project PDF or drawing image to review. Use Build from PDF to create a new draft directly from the sheets.';
+  }
   const status=el('p',undefined,'pi-status');status.setAttribute('role','status');source.append(status);
   const localDrawing=el('a','View the original PDF','pi-ref');
   localDrawing.target='_blank';localDrawing.rel='noopener noreferrer';source.append(localDrawing);
@@ -103,7 +129,7 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     width:field(measurements,'East–west width (ft)','number'),
     depth:field(measurements,'North–south depth (ft)','number'),
     wallHeight:field(measurements,'Low-eave wall height (ft)','number'),
-    roof:field(measurements,'Roof form','text',[['gable','Gable'],['shed','Single slope'],['flat','Flat']]),
+    roof:field(measurements,'Roof form','text',[['gable','Gable'],['hip','Hip'],['shed','Single slope'],['flat','Flat']]),
     pitch:field(measurements,'Pitch (rise per 12)','number'),
     ridge:field(measurements,'Gable ridge direction','text',[['EW','East–west'],['NS','North–south']]),
     downslope:field(measurements,'Single-slope direction','text',sides)
@@ -131,7 +157,7 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
   review.append(openingsBox,confirmLabel,el('p','The building will be added at the current map center.','pi-help'),formError,build);
   body.append(source,review);dialog.append(head,body);document.body.append(dialog);
 
-  let activeFile=null;
+  let activeFile=null,mode='review';
   let generation=0,previewVersion=0,controller=null,doc=null,image=null,imageUrl='',pageNumber=1;
   let rows=[],notes=[],canvas=null,corners=[],picking=false,cursor=null,reviewReady=false,matched=false,rectangles=[];
   function setStatus(message){status.textContent=message;}
@@ -155,7 +181,7 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     modelInfo.hidden=true;body.classList.remove('pi-report');calibrate.hidden=false;
     shedLayout=null;layoutBox.hidden=true;includeLayout.checked=false;
     roofDetails.open=false;roofList.replaceChildren();openingsBox.open=true;
-    for(const input of Object.values(inputs)) {input.disabled=false;input.value='';input.title='';}
+    for(const input of Object.values(inputs)) {input.disabled=false;input.value='';input.title='';input.classList.remove('pi-missing');}
     sideField.value='';spanField.value='';heightField.value='';pageNumber=1;reviewReady=false;matched=false;
     source.classList.remove('pi-large');zoom.textContent='Enlarge preview';
     formError.textContent='';reviewed.checked=false;review.hidden=true;preview.hidden=true;evidence.hidden=true;calibrate.open=false;
@@ -224,18 +250,20 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     evidence.open=Boolean(shedLayout);
     roofFields();reviewed.checked=false;review.hidden=false;reviewReady=true;syncControls();
   }
-  async function selectFile(input,kind) {
+  async function selectFile(input,kind,action) {
     reset();if(!input)return;
+    mode=action;modeHelp(mode);
+    const fromSheets=mode==='build';
     activeFile=input;
     file.parentElement.hidden=true;changeFile.hidden=false;
     const token=generation;controller=new AbortController();
-    const alive=()=>token===generation;
+    const alive=()=>dialog.open&&token===generation;
     try {
       if(input.size<1 || input.size>64*1024*1024) throw Error('Select a drawing between 1 byte and 64 MB.');
       const isPdf=kind==='pdf';
       setStatus('Reading the drawing…');
       let reviewedPlan=null;
-      if(isPdf && findReviewed){try{reviewedPlan=await findReviewed(input);}catch{ /* Standard sheet review remains available. */ }}
+      if(isPdf && !fromSheets && findReviewed){try{reviewedPlan=await findReviewed(input);}catch{ /* Standard sheet review remains available. */ }}
       if(!alive())return;
       matched=Boolean(reviewedPlan);
       let summary='';
@@ -252,7 +280,7 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
           if(!alive()){await loaded.destroy();return;}
           doc=loaded;
           if(!matched){
-            const report=await readReportModel(loaded);
+            const report=fromSheets?null:await readReportModel(loaded);
             if(!alive())return;
             if(report){
               matched=true;
@@ -260,7 +288,7 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
               summary=report.notice;setStatus(summary);
               showModel(report.project,true);
             }else{
-              const copy=await lookupDrawingCopy(input,doc.pages,typeof loadWriter==='function'?loadWriter:null);
+              const copy=fromSheets?null:await lookupDrawingCopy(input,doc.pages,typeof loadWriter==='function'?loadWriter:null);
               if(!alive())return;
               if(copy){
                 matched=true;
@@ -268,7 +296,20 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
                 showModel(copy.project);
                 summary='The drawing content matches a reviewed model. Check for revisions before using it.';
                 setStatus(summary);
-              }else recovered=recognizePlan(doc.pages);
+              }else{
+                recovered=await analyzeBlueprint(loaded,input.name,{signal:controller.signal,onProgress:msg=>setProgress(msg,token)});
+                if(!alive())return;
+                if(mode==='review'){
+                  recovered.newProject=false;
+                  if(recovered.ready)recovered.notes=recovered.notes.filter(note=>!note.startsWith('Automatic draft ·')&&!note.startsWith('Draft defaults'));
+                }
+                else if(recovered.ready){
+                  try{
+                    onBuild(recovered.ready);
+                    dialog.close('built');return;
+                  }catch(error){recovered.reason='Check the drawing before building. '+error.message;}
+                }
+              }
             }
           }
         } catch(err) {
@@ -288,15 +329,16 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
       if(!matched){
         const result=recovered||{notes:['Review the dimensions and calibrate a straight-on elevation to locate openings.'],openings:[]};
         populate(result,input.name);
+        if(result.reason)for(const field of Object.values(inputs)){
+          if(!field.value&&!field.parentElement.hidden)field.classList.add('pi-missing');
+        }
       }
       const count=doc?.pages.length||(image?1:0);
       for(let i=1;i<=count;i++){const opt=el('option',isPdf?'Sheet '+i:'Image');opt.value=String(i);pagePicker.append(opt);}
       pagePicker.value='1';preview.hidden=!count;
       if(count) await showSheet(1);
       if(!alive())return;
-      if(count && canvas) setStatus(matched?summary:recovered?.sources?.width?.includes('Opposite dimensions')?
-        'Main footprint detected. Review the roof, porches and openings before adding the building.':
-        'Drawing ready. Check each proposed measurement and opening.');
+      if(count && canvas) setStatus(matched?summary:recovered?.reason||'Drawing ready. Check each proposed measurement and opening.');
     } catch(err) {
       if(!alive())return;
       reset();file.value='';setStatus(err.message||'The drawing could not be opened.');
@@ -443,7 +485,7 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
   }
   sideField.addEventListener('change',selectSide);
   calibrationFields.addEventListener('input',syncControls);inputs.roof.addEventListener('change',roofFields);
-  file.addEventListener('change',()=>{const selected=file.files[0];file.value='';if(selected)void routeFile(selected);});
+  file.addEventListener('change',()=>{const selected=file.files[0];file.value='';if(selected)void routeFile(selected,mode);});
   pagePicker.addEventListener('change',()=>showSheet(Number(pagePicker.value)));
   surface.addEventListener('click',event=>{
     if(!canvas||!picking)return;
@@ -457,18 +499,18 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     const delta={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[event.key];
     if(delta){event.preventDefault();cursor={x:Math.max(0,Math.min(canvas.width,cursor.x+delta[0])),y:Math.max(0,Math.min(canvas.height,cursor.y+delta[1]))};drawOverlay();}
   });
-  review.addEventListener('input',event=>{if(event.target!==reviewed){reviewed.checked=false;formError.textContent='';drawOverlay();}});
+  review.addEventListener('input',event=>{if(event.target!==reviewed){event.target.classList.remove('pi-missing');reviewed.checked=false;formError.textContent='';drawOverlay();}});
   dialog.addEventListener('close',()=>{
     if(dialog.open)return;
     const built=dialog.returnValue==='built';
     dialog.returnValue='';
-    reset();file.value='';
+    reset();file.value='';mode='review';modeHelp(mode);
     if(built){
       document.querySelector('#threeView')?.focus({preventScroll:true});
       document.querySelector('.workspace')?.scrollIntoView({block:'nearest'});
     }else openButton.focus({preventScroll:true});
   });
-  reset();
+  reset();modeHelp(mode);
   return {
     beginSelection(){
       if(!dialog.open)return ()=>true;
@@ -476,10 +518,10 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
       const token=generation;
       return ()=>dialog.open && generation===token;
     },
-    openFile(input,kind){
+    openFile(input,kind,action='open'){
       if(canStart?.()===false)return;
       if(!dialog.open)dialog.showModal();
-      return selectFile(input,kind);
+      return selectFile(input,kind,action);
     },
     close(){if(dialog.open)dialog.close();else reset();},
     reportFileError(message){if(!dialog.open)return false;setStatus(message);return true;}

@@ -81,6 +81,15 @@ function render(){
  }
  const references = document.getElementById('planSourceReferences');
  if (references) references.hidden = !(state.building?.parts || []).some(part=>part.planSource);
+ const result = document.getElementById('autoBuildResult');
+ if(result){
+  const ref=state.building?.parts?.findLast(p=>p.planSource?.notes?.[0]?.startsWith('Automatic draft ·'))?.planSource;
+  result.hidden=!ref;
+  if(ref){
+   const [summary,warning,measurements]=ref.notes;
+   result.innerHTML='<strong>'+esc(summary)+'</strong><span>'+esc(measurements||'')+'</span>'+esc(warning||'')+'<span>Review drawing references →</span>';
+  }
+ }
  summary=summarize(state.faces,state.origin,state.settings);shapes.clearLayers();handles.clearLayers();drawDraft();for(const wall of state.walls||[])L.polyline([lat(wall.a),lat(wall.b)],{color:'#edc383',weight:5}).bindTooltip(esc(wall.name)+' · '+wall.height+' ft high').addTo(shapes);
  for(const outline of state.outlines||[]){const active=outline.id===selectedOutline,poly=L.polygon(outline.points.map(lat),{color:active?'#ffffff':'#35d3ff',weight:active?5:3,dashArray:'10 7',fillColor:'#35d3ff',fillOpacity:.035}).addTo(shapes);poly.on('click',e=>{if(tool==='draw'||tool==='auto'||document.body.dataset.wallTool==='draw-wall'){map.fire('click',{latlng:e.latlng,originalEvent:e.originalEvent});return}L.DomEvent.stopPropagation(e);selected=null;selectedEdge=null;selectedOutline=outline.id;render();updateEditor()});L.tooltip({permanent:true,direction:'center',className:'outline-tag'}).setLatLng(poly.getBounds().getCenter()).setContent(`${esc(outline.name)} · snap guide`).addTo(shapes);if(active&&tool==='pan')outline.points.forEach((p,i)=>{const marker=L.marker(lat(p),{draggable:true,title:`${outline.name} corner ${i+1}`,icon:L.divIcon({className:'outline-vertex',iconSize:[44,44],iconAnchor:[22,22]})}).addTo(handles);let before;marker.on('dragstart',()=>{checkpoint();before=structuredClone(state)});marker.on('drag',e=>{const detail=snapDetail(marker.getLatLng(),[[outline.id,i]],Boolean(e.originalEvent?.altKey));outline.points[i]={...detail.point};marker.setLatLng(lat(detail.point));poly.setLatLngs(outline.points.map(lat));showSnapPreview(detail)});marker.on('dragend',()=>{clearSnapPreview();if(!validPolygon(outline.points.map(q=>project(q,state.origin)))){state=before;history.pop();toast('That move made the outline invalid; it was restored.')}render()})})}
  for(const row of summary.rows){const f=row.face,active=f.id===selected;const poly=L.polygon(f.points.map(lat),{color:active?'#66dcff':'#d5f7ff',weight:active?3:2,fillColor:state.settings.color,fillOpacity:$('#showPanels').checked?.4:.15}).addTo(shapes);poly.on('click',e=>{if(tool==='draw'||tool==='auto'||document.body.dataset.wallTool==='draw-wall'){map.fire('click',{latlng:e.latlng});return}L.DomEvent.stopPropagation(e);select(f.id)});
@@ -225,7 +234,7 @@ $('#fileInput').onchange=event=>{
 };
 
 let fileRequest=0;
-async function openPlannerFile(file) {
+async function openPlannerFile(file,action='open') {
  if (!file) return;
  const request=++fileRequest;
  const wanted=planImporter.beginSelection();
@@ -233,8 +242,9 @@ async function openPlannerFile(file) {
   const header=new Uint8Array(await file.slice(0,1024).arrayBuffer());
   if (request!==fileRequest || !wanted()) return;
   const kind=plannerFileKind(header,file.size,file.name,file.type);
+  if(action==='build'&&kind!=='pdf')throw Error('Choose an original blueprint PDF.');
   if (kind!=='project') {
-   await planImporter.openFile(file,kind);
+   await planImporter.openFile(file,kind,action);
    return;
   }
   const raw=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
@@ -326,6 +336,15 @@ function restoreBeforePlanImport(project) {
 }
 function addReviewedDrawing(review) {
  const baseline = review.newProject ? createProjectState() : state;
+ if(review.automatic&&review.newProject){
+  // Explicit product defaults, independent of drawing geometry and filename.
+  const roof=getPanelProfile('versa-span-produced-in-salem','roof');
+  const wall=getPanelProfile('board-batten','wall');
+  Object.assign(baseline.settings,{profileId:roof.id,width:16,panStyle:'striated',maxLength:roof.maxLength});
+  Object.assign(baseline.materials,{panelType:roof.name,gauge:'24 ga'});
+  baseline.wallPanels={profileId:wall.id,width:16,panStyle:'light-striated',maxLength:wall.maxLength,
+   color:'#e8eade',colorName:'ArmorTech / Polar White',allowance:0,show:true};
+ }
  const candidate = buildPlanProject(baseline, review, map.getCenter());
  const part = candidate.building.parts.at(-1);
  if (!candidate.quote.projectName) candidate.quote.projectName = part.name;
@@ -349,7 +368,11 @@ function addReviewedDrawing(review) {
  render();
  updateEditor();
  void setView('three');
- toast(part.name+' added with '+review.openings.length+' openings. Undo removes this import.');
+ if(review.automatic){
+  $('#saveStatus').textContent='Automatic draft';
+  $('.right').scrollTop=0;
+  toast(review.notes[0]+'. Check drawing references. Undo restores the previous project.');
+ }else toast(part.name+' added with '+review.openings.length+' openings. Undo removes this import.');
 }
 function canImportDrawing() {
  if (draft.length || document.body.dataset.wallTool) {
@@ -364,6 +387,16 @@ drawingReferences.textContent = 'Drawing references';
 drawingReferences.className = 'full';
 drawingReferences.id = 'planSourceReferences';
 $('#edgeSummary').after(drawingReferences);
+const autoBuildResult = document.createElement('button');
+autoBuildResult.id='autoBuildResult';
+autoBuildResult.hidden=true;
+autoBuildResult.onclick=()=>drawingReferences.click();
+const phoneWidth=matchMedia('(max-width:600px)');
+function positionImportResult(){
+ if(phoneWidth.matches)$('.left').prepend(autoBuildResult);
+ else $('.right .metrics').before(autoBuildResult);
+}
+positionImportResult();phoneWidth.addEventListener('change',positionImportResult);
 drawingReferences.onclick = () => {
  const parts = (state.building?.parts || []).filter(part => part.planSource);
  if (!parts.length) return toast('Import a plan to see its sheet references.');

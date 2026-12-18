@@ -1,3 +1,4 @@
+import {drawingPaths} from './plan-vectors.mjs';
 // PDF.js is loaded only when a user opens a plan. The PDF is supplied as local bytes.
 const readerBase = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/5.4.624/';
 const byteLimit = 64 * 1024 * 1024;
@@ -154,7 +155,26 @@ export async function readPlanPdf(file, { onProgress, signal } = {}) {
       if(!model.content?.length||model.content.length>5e6)throw Error('The model attachment is empty or too large. Open a saved project JSON instead.');
       return model.content;
     }
-    return {pages,renderPage,destroy,modelAttachment};
+    const drawings=new Map();
+    let remaining=450000;
+    async function paths(number){
+      signal?.throwIfAborted();
+      if(destroyed||!pages[number-1])throw Error('Open a valid drawing sheet.');
+      if(!drawings.has(number)){
+        drawings.set(number,(async()=>{
+          const p=await pdf.getPage(number);
+          try{
+            const ops=await p.getOperatorList({annotationMode:pdfjs.AnnotationMode.DISABLE});
+            signal?.throwIfAborted();
+            const vectors=drawingPaths(ops,p.getViewport({scale:1}),pdfjs.OPS,Math.min(remaining,160000));
+            for(const path of vectors)remaining-=path.length;
+            return vectors;
+          }finally{p.cleanup();}
+        })());
+      }
+      return drawings.get(number);
+    }
+    return {pages,renderPage,destroy,modelAttachment,paths};
   } catch (error) {
     await destroy();
     if (error?.name==='PasswordException') throw new Error('This drawing is password protected. Import an unlocked copy.');

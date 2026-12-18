@@ -7,7 +7,7 @@ const areaLabel = /^(LIVING AREA|HEATED AREA|CONDITIONED AREA|(?:\d+-CAR )?GARAG
 const distinct = values => [...new Set(values)];
 const printed = n => Number(n.toFixed(4));
 
-function linesOn(page) {
+export function linesOn(page) {
   return page.lines.filter(l => typeof l.text==='string' && l.text.length<=128 &&
     [l.x,l.y,l.height].every(Number.isFinite) && l.height>0 && (l.axis==='x'||l.axis==='y'))
     .map(l => ({...l, text:l.text.trim().toUpperCase().replace(/[′’‘]/g,"'").replace(/[″“”]/g,'"')
@@ -15,7 +15,7 @@ function linesOn(page) {
 }
 
 // One architectural scale per view sheet, in paper points per building foot.
-function drawingScale(lines) {
+export function drawingScale(lines) {
   const scales=[];
   for(const l of lines) {
     const m=/^(?:SCALE\s*:?\s*)?(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+))?\s*"\s*=\s*1\s*'(?:\s*-?\s*0\s*")?$/.exec(l.text);
@@ -190,6 +190,7 @@ export function cadMeasurements(pages) {
   values.pitch=pitch;
   sources.pitch='Sheet '+pitches[0].page+' · Roof slope '+pitch+'/12.';
   const front=frontDirection(f);
+  if(front)result.frontSide=front;
   const directions=[['NORTH','SOUTH','North','South',f.depth],['EAST','WEST','East','West',f.width]];
   if(front)directions.push(['FRONT','REAR',front,front==='South'?'North':'South',f.depth]);
   const pairs=[];
