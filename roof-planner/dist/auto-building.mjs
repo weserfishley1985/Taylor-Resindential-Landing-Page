@@ -8,6 +8,7 @@ import {detectElevations} from './auto-elevations.mjs';
 import {buildPlanProject} from './plan-building.mjs';
 import {createProjectState} from './project.mjs';
 import {getWalls,validateOpening} from './walls.mjs';
+import {readNetworkDraft} from './network-building.mjs';
 
 const sides=['South','East','North','West'];
 const unique=items=>[...new Set(items.filter(Boolean))];
@@ -50,10 +51,19 @@ export async function analyzeBlueprint(doc,filename,{signal,onProgress}={}){
   const first=doc.pages[0]?.lines||[];
   if(first[0]?.text==='TAYLOR METAL PRODUCTS'&&first[1]?.text==='PROJECT REPORT')
     throw Error('Select the original blueprint set. Use Open project or plans for a planner report.');
+  // Multiple ratios can belong to different closed, arrow-marked roof faces.
+  // Require supporting wall registration and elevation evidence before using them.
+  let networkError=false;
+  try{
+    const draft=await readNetworkDraft(doc,filename,step);
+    signal?.throwIfAborted();
+    if(draft)return draft;
+  }catch{signal?.throwIfAborted();networkError=true;}
   const scan=recognizePlan(doc.pages);
   const {values:v,sources}=scan;
   const issues=[],notes=scan.notes.slice();
   const fallback=reason=>({...scan,ready:null,newProject:true,notes:unique([reason,...issues,...notes]),reason});
+  if(networkError)return fallback('The roof network could not be validated. Review the elevations and exterior walls.');
   const absorb=other=>{
     for(const [key,val] of Object.entries(other.values)){
       if(v[key]!=null&&v[key]!==val)scan.conflict=true;

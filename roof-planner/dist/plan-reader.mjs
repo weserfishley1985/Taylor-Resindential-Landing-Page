@@ -2,7 +2,7 @@ import {drawingPaths} from './plan-vectors.mjs';
 // PDF.js is loaded only when a user opens a plan. The PDF is supplied as local bytes.
 const readerBase = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/5.4.624/';
 const byteLimit = 64 * 1024 * 1024;
-const pageLimit = 100;
+const pageLimit = 250;
 const itemLimit = 150000;
 const textLimit = 3000000;
 
@@ -121,7 +121,7 @@ export async function readPlanPdf(file, { onProgress, signal } = {}) {
   signal?.addEventListener('abort',destroy,{once:true});
   try {
     const pdf = await task.promise;
-    if (pdf.numPages>pageLimit) throw new Error('Select up to 100 sheets per import. Export the relevant floor, roof and elevation sheets together.');
+    if (pdf.numPages>pageLimit) throw new Error('Select up to '+pageLimit+' sheets per import. Export the relevant floor, roof and elevation sheets together.');
     const pages = [];
     const budget = {items:0, characters:0, marks:0};
     for (let number=1; number<=pdf.numPages; number++) {

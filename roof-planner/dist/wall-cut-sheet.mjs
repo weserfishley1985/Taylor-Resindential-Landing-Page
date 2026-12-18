@@ -87,9 +87,11 @@ function panelDetails(row,panel,settings) {
   const stats='<dl class="ws-data">'+data.map(([label,value])=>'<div><dt>'+xml(label)+'</dt><dd>'+xml(value)+'</dd></div>').join('')+'</dl>';
   const warnings=[];
   if(panel.oversize)warnings.push('Over maximum panel length of '+feet(settings.maxLength)+'. Review before ordering.');
-  if(row.profile?.needsReview)warnings.push('Roof coverage on this wall is incomplete or conflicting. Check the fitted top in the building model.');
+  if(row.infill)warnings.push('Gable infill above a lower roof. Verify both slope cuts before ordering. Strip dimensions start at the low corner.');
+  else if(row.profile?.needsReview)warnings.push('Roof coverage on this wall is incomplete or conflicting. Check the fitted top in the building model.');
   if((panel.cutReview||row.cutReview) && !row.profile?.needsReview)warnings.push('Provisional cut sheet. Check opening limits and the wall profile in the building before cutting.');
   const cuts=panel.cutouts.map((cut,index)=>{
+    if(row.infill)return '<p>Bottom cut rises '+inches(cut.headRightInches)+' from left to right. Verify flashing clearance.</p><p>Cut vertices (X, Y) in inches '+xml(profileText(cut.points))+'</p>';
     const right=Math.max(0,panel.installedWidthInches-cut.xInches-cut.widthInches);
     const edges=cut.edges.length?' · touches '+cut.edges.join(', '):'';
     return '<section class="ws-cut"><strong>'+xml((index+1)+'. '+cut.kind+' · '+cut.cutType+edges)+'</strong><p>From left '+inches(cut.xInches)+' · from right '+inches(right)+' · sill '+inches(cut.yInches)+' · '+cutHeadText(cut)+'</p><p>Cut bounds '+inches(cut.widthInches)+' × '+inches(cut.heightInches)+'</p><p class="ws-note">Cut vertices (X, Y) in inches '+xml(profileText(cut.points))+'</p><p class="ws-ref">Opening ID '+xml(cut.openingId)+'</p></section>';
@@ -98,7 +100,7 @@ function panelDetails(row,panel,settings) {
     warnings.map(w=>'<p><strong>'+xml(w)+'</strong></p>').join('')+stats+panelDrawing(panel,settings)+
     '<p class="ws-note">The filled shape is the installed face. The dashed rectangle uses ordered length and effective coverage. Physical side laps and seams are outside these dimensions.</p>'+
     '<h4>Fitted top</h4><p>Top vertices (X, Y) in inches, left to right '+xml(profileText(top))+'</p>'+
-    '<h4>Opening cuts · '+panel.cutouts.length+'</h4>'+(cuts||'<p>Full face without openings.</p>')+'</article>';
+    '<h4>'+(row.infill?'Lower roof cut':'Opening cuts · '+panel.cutouts.length)+'</h4>'+(cuts||'<p>Full face without openings.</p>')+'</article>';
 }
 
 function csvCell(value) {

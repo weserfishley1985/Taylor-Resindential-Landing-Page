@@ -191,8 +191,8 @@ function drawWallPages(ctx,schedule) {
    part++;
    if(warnings.length)txt(warnings.join('   /   '),40,681,9.5,{bold:true,color:C.alert,maxWidth:532});
    line(40,698,572,698,C.rule,.7);
-   txt('Read strips from left to right. The order includes full-height blanks before opening cuts.',40,705,9.3,{color:C.muted,maxWidth:532});
-   txt('"With cuts" counts panels crossing a door or window. Verify top slopes and opening sizes on site.',40,718,9.3,{color:C.muted,maxWidth:532});
+   txt(row.infill?'Read strips from left to right. This infill fits above the lower roof. Check both sloped edges.':'Read strips from left to right. The order includes full-height blanks before opening cuts.',40,705,9.3,{color:C.muted,maxWidth:532});
+   txt(row.infill?'The elevation heights start at floor level. Strip dimensions start at each blank’s low corner.':'"With cuts" counts panels crossing a door or window. Verify top slopes and opening sizes on site.',40,718,9.3,{color:C.muted,maxWidth:532});
   }while(offset<rows.length);
  }
 }

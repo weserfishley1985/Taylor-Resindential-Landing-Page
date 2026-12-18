@@ -162,7 +162,8 @@ async function buildProjectFile(input,mode,includePlans,progress){
   }
   line(40,616,572,616);
   tag('PROJECT GUIDE',40,631);
-  wrap('Planning estimate. Verify opening locations, roof dimensions, allowances and trim with the installer and fabricator before ordering.',40,704,530,9.6,{color:C.muted});
+  const stepped=state.building?.parts?.some(p=>p.stepped);
+  wrap(stepped?'Exterior estimate. Verify roof returns, porch heights, openings and infill. Siding covers all walls including any masonry areas. Confirm product specifications before ordering.':'Planning estimate. Verify opening locations, roof dimensions, allowances and trim with the installer and fabricator before ordering.',40,704,530,9.6,{color:C.muted});
   if(editable)txt('Open this PDF in Taylor Metal Roof Planner to edit the included model and panel settings.',40,732,9.5,{color:C.teal,bold:true,maxWidth:530});
  }
  function viewPage(){
@@ -346,10 +347,11 @@ async function buildProjectFile(input,mode,includePlans,progress){
     const first=list[0].p.stripNumber,last=list.at(-1).p.stripNumber;
     tag((first===last?'STRIP '+first:'STRIPS '+first+'-'+last)+'    /    ALL DIMENSIONS IN INCHES',40,101);
     txt('Sheet '+(i+1)+' of '+layouts.length,572,101,9,{align:'right',color:C.muted});
-    wrap('Measure from the lower left of each installed strip. X is the offset from the left edge. Sill and head are heights above the base. L and R identify the two ends of the strip or opening.',40,119,532,9.6,{color:C.muted});
+    wrap(r.infill?'Start at the low corner of each strip. Top and base heights at left and right are measured from that corner. Check the sloped lower cut and flashing clearance on site.':'Measure from the lower left of each installed strip. X is the offset from the left edge. Sill and head are heights above the base. L and R identify the two ends of the strip or opening.',40,119,532,9.6,{color:C.muted});
     const widths=[39,44,57,57,87,44,44,44,58,58],right=[1,2,3,5,6,7,8,9];
     const lineHeight=Math.min(20,518/list.reduce((sum,g)=>sum+g.rows.length,0));
-    let y=row(154,['Strip','Width','Top L','Top R','Opening','X left','X right','Sill','Head L','Head R'],widths,{head:true,right,h:20});
+    const fields=r.infill?['Cut','X left','X right','Low','Base L','Base R']:['Opening','X left','X right','Sill','Head L','Head R'];
+    let y=row(154,['Strip','Width','Top L','Top R',...fields],widths,{head:true,right,h:20});
     for(const [j,g] of list.entries()){
      const p=g.p,left=inch(p.profilePoints[0].y),rightTop=inch(p.profilePoints.at(-1).y);
      for(const [index,values] of g.rows.entries()){

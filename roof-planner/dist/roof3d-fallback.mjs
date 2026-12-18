@@ -134,7 +134,7 @@ export function createViewer(host){
    if(wallLayout.settings.show){
     for(const panel of row.panels)for(const cell of panel.cells)drawCell(cell,panel);
     const dx=row.b.x-row.a.x,dz=row.a.y-row.b.y,span=Math.hypot(dx,dz)||1;
-    const formed=drawMesh(row,model.wall,wallLayout.settings.color,wallLayout.settings.width,dx/span,dz/span,section=>wallPanelSurface(row,section,model.winding.get(row.id)||1));
+    const formed=drawMesh(row,model.wall,wallLayout.settings.color,wallLayout.settings.width,dx/span,dz/span,section=>wallPanelSurface(row,section,row.outward||model.winding.get(row.id)||1));
     const batten=formed&&wallLayout.settings.profileId==='board-batten';
     if(!formed||batten)for(const seam of wallPanelSeams(row)){
      const pts=[seam.bottom,seam.top].map(z=>{const p=wallPoint(row,seam.station,z);return screen(point(p.x,p.y,p.z))});

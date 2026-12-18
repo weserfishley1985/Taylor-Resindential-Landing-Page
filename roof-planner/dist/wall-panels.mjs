@@ -1,4 +1,4 @@
-import {wallCells,getWalls,wallBlankHeight,validateOpening,openingHeadAt,openingRoofCrossings} from './walls.mjs';
+import {wallCells,getWalls,gableInfills,wallBlankHeight,validateOpening,openingHeadAt,openingRoofCrossings} from './walls.mjs';
 import {standardizePanelLengths,measuredPanelInches} from './panel-lengths.mjs';
 export const wallPanelDefaults={show:false,width:36,maxLength:20,allowance:0,color:'#82949e'};
 const INCH_TOLERANCE=1e-6;
@@ -72,7 +72,7 @@ function openingCuts(opening,start,installedWidthInches,profile){
 
 export function wallPanelLayout(state){
  const settings={...wallPanelDefaults,...state.wallPanels},rows=[];
- for(const [index,wall] of getWalls(state).entries()){
+ for(const [index,wall] of [...getWalls(state),...gableInfills(state)].entries()){
   const {a,b,widthFeet}=wall;
   if(widthFeet<=0||wallBlankHeight(wall,0,widthFeet)<=0)continue;
   const unfit=new Set();
@@ -88,9 +88,19 @@ export function wallPanelLayout(state){
    if(!cells.length)continue;
    const overlapping=wall.openings.filter(o=>o.offset<end&&o.offset+o.width>start);
    const profilePoints=topProfile(wall,start,end),installedWidthInches=(end-start)*12;
+   // Infill blank dimensions are measured from the low corner of each
+   // strip. Installed mesh cells retain absolute heights above the floor.
+   const base=wall.infill?wall.baseHeight+start*wall.baseSlope:0;
+   if(base)for(const p of profilePoints)p.y-=base*12;
    const peakInches=profilePoints.reduce((max,p)=>Math.max(max,p.y),0),height=peakInches/12;
    const rawLengthInches=measuredPanelInches(peakInches+settings.allowance,1e-7);
    const cutouts=overlapping.flatMap(o=>openingCuts(o,start,installedWidthInches,profilePoints));
+   if(wall.infill){
+    const rise=Math.min(profilePoints.at(-1).y,wall.baseSlope*installedWidthInches);
+    cutouts.push({openingId:wall.id+'-base',kind:'Lower roof',cutType:'slope cut',edges:['bottom','right'],
+     headLeftInches:0,headRightInches:rise,xInches:0,yInches:0,widthInches:installedWidthInches,heightInches:rise,
+     points:[{x:0,y:0},{x:installedWidthInches,y:0},{x:installedWidthInches,y:rise}]});
+   }
    panels.push({id:`${wall.id}:panel-${i+1}`,stripNumber:i+1,startFeet:start,endFeet:end,installedWidthInches,
     rawLengthInches,profilePoints,cutouts,cutReview:profileNeedsReview||overlapping.some(o=>unfit.has(o)),a:at(start),b:at(end),height,cells});
   }

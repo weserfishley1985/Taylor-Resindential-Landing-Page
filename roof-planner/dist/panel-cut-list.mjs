@@ -24,7 +24,7 @@ function groupSurface(surface,wall){
   const group=groups.get(inches);
   group.qty++;
   group.numbers.push(wall?p.stripNumber:p.index);
-  if(p.cutouts?.length)group.withOpenings++;
+  if(p.cutouts?.length&&!surface.infill)group.withOpenings++;
   group.oversize ||= !!p.oversize;
   group.review ||= !!(p.cutReview||surface.cutReview);
  }
@@ -37,7 +37,7 @@ function section(kind,settings,rows,materials){
  const pan=selectedPan(profile,settings.width,settings.panStyle)?.label;
  const surfaces=rows.map(r=>{
   const groups=groupSurface(r,wall);
-  return {name:wall?r.name:r.face.name,id:wall?r.id:r.face.id,groups,qty:sum(groups),review:!!r.cutReview};
+  return {name:wall?r.name:r.face.name,id:wall?r.id:r.face.id,groups,qty:sum(groups),review:!!r.cutReview,...(r.infill?{infill:true}:{})};
  });
  return {kind,label:wall?'Walls':'Roof & canopies',name,pan,finish:wall?settings.colorName:materials.colorName,
   color:settings.color,gauge:wall?'':materials.gauge,settings,surfaces,qty:sum(surfaces)};
@@ -57,7 +57,7 @@ export function cutListCsv(schedule){
  for(const s of [schedule.roof,schedule.wall]){
   for(const surface of s.surfaces)for(const g of surface.groups){
    const status=[g.oversize?'EXCEEDS MAX LENGTH':'',g.review?'REVIEW WALL GEOMETRY':'','FIELD VERIFY'].filter(Boolean).join(' / ');
-   const basis=s.kind==='wall'?'Full-height blank. See wall cut sheets for top cuts and openings.':'Sloped roof blank.';
+   const basis=surface.infill?'Gable infill. Verify top and lower roof slope cuts.':s.kind==='wall'?'Full-height blank. See wall cut sheets for top cuts and openings.':'Sloped roof blank.';
    rows.push([csvCell(surface.name),s.settings.width,(g.inches/12).toFixed(4),g.qty,csvCell(status),csvCell(s.label),
     csvCell(s.name),csvCell(s.gauge),csvCell(s.pan),csvCell(s.finish),g.inches,csvCell(g.numbers),g.withOpenings,
     s.settings.allowance,s.settings.maxLength,csvCell(basis+' '+(schedule.matched?'Lengths matched within 1 inch per surface.':'Rounded up to whole inches.'))].join(','));

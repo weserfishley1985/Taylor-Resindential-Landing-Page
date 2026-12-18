@@ -4,7 +4,7 @@ import {wallPanelDefaults} from './wall-panels.mjs';
 import {getWalls,validateOpening} from './walls.mjs';
 import {trimDefaults,readTrimSettings} from './roof-trim.mjs';
 
-export const PROJECT_VERSION=11;
+export const PROJECT_VERSION=12;
 export const EDGE_TYPES=['Unlabeled','Ridge','Hip','Valley','Rake','Eave','Flashing'];
 export const REPORT_EDGE_TYPES=['Ridge','Hip','Valley','Rake','Eave'];
 const FACE_TYPES=['Main roof','Dormer','Porch','Garage'];
@@ -25,7 +25,7 @@ export function snapshotProject(state,ui={}){
 
 export function parseProject(input){
  const raw=typeof input==='string'?JSON.parse(input):structuredClone(input);
- if(!raw||![2,3,4,5,6,7,8,9,10,11].includes(raw.version)||!Array.isArray(raw.faces))throw Error('Unsupported or missing project-file version');
+ if(!raw||![2,3,4,5,6,7,8,9,10,11,12].includes(raw.version)||!Array.isArray(raw.faces))throw Error('Unsupported or missing project-file version');
  if(raw.faces.length>100)throw Error('Project has too many roof planes');
  const origin={lat:finite(raw.origin?.lat,-85,85,'project latitude'),lng:finite(raw.origin?.lng,-180,180,'project longitude')};
  const validatePoints=(points,label)=>{
@@ -42,6 +42,10 @@ export function parseProject(input){
    if (face.independent !== undefined && typeof face.independent !== 'boolean') throw Error('Invalid roof connection setting');
    if (face.independent) extras.independent = true;
    if (face.posts !== undefined) {
+    if (raw.version>=12 && face.postBasis!==undefined) {
+     if(face.postBasis!=='bounds')throw Error('Invalid porch post reference frame');
+     extras.postBasis='bounds';
+    }
     if (!Array.isArray(face.posts) || face.posts.length > 64) throw Error('Invalid porch support list');
     extras.posts = face.posts.map(post => {
      if (![post?.u, post?.v, post?.size].every(Number.isFinite)) throw Error('Invalid porch support dimensions');
@@ -85,6 +89,10 @@ export function parseProject(input){
   const faceIds=new Set(faces.map(face=>face.id));
   building={kind:'multi-gable',parts:raw.building.parts.map((part,index)=>{
    const section={id:cleanText(part.id,100)||`section-${index}`,name:cleanText(part.name,80)||'Building section',wallHeight:finite(part.wallHeight,0,200,'wall height'),footprint:validatePoints(part.footprint,'Section footprint')};
+   if(raw.version>=12&&part.stepped!==undefined){
+    if(typeof part.stepped!=='boolean')throw Error('Invalid wall profile setting');
+    if(part.stepped)section.stepped=true;
+   }
    if(raw.version>=7 && part.roofFaceIds!==undefined){
     const ids=part.roofFaceIds;
     if(!Array.isArray(ids)||ids.length>64||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=='string'||!id.length||id.length>100))throw Error('Invalid roof links for building section');

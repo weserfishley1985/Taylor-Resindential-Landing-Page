@@ -39,7 +39,10 @@ function field(container,title,type,options=[]) {
 export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,onOpenExample}) {
   const anchor=document.querySelector('#addPart');
   if(!anchor || document.querySelector('#importBuildingPlan')) return;
-  const openButton=button('Import building plans',()=>{if(canStart?.()!==false) dialog.showModal();});
+  const openButton=button('Import building plans',()=>{
+    if(canStart?.()===false)return;
+    reset();mode='review';modeHelp(mode);dialog.showModal();
+  });
   openButton.id='importBuildingPlan';
   anchor.after(openButton);
   const pdfPicker=el('input');
@@ -82,7 +85,12 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
   const status=el('p',undefined,'pi-status');status.setAttribute('role','status');source.append(status);
   const localDrawing=el('a','View the original PDF','pi-ref');
   localDrawing.target='_blank';localDrawing.rel='noopener noreferrer';source.append(localDrawing);
-  let savedExample=null;
+  let savedExample=null,drawnDraft=null;
+  const openDraft=button('Build this exterior',()=>{
+    if(!drawnDraft||!dialog.open)return;
+    try{onBuild(drawnDraft);dialog.close('built');}
+    catch(error){setStatus('Check the model. '+error.message);}
+  });
   const openExample=button('Open saved 3D model',async()=>{
     if(!savedExample)return;
     try{await onOpenExample(savedExample);}
@@ -90,7 +98,7 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
   });
   const modelInfo=el('section',undefined,'pi-model');
   const modelTitle=el('strong'),modelCounts=el('p'),modelHelp=el('p',undefined,'pi-help');
-  modelInfo.append(modelTitle,modelCounts,openExample,modelHelp);
+  modelInfo.append(modelTitle,modelCounts,openExample,openDraft,modelHelp);
   source.append(modelInfo);
   style.textContent+=' .pi-model{padding:14px;background:#12364b;border-radius:9px;border:1px solid #32708c;overflow-wrap:anywhere}.pi-model strong{font-size:18px;color:#fff}.pi-model p{font-size:13px;line-height:1.45}.pi-model button{width:100%;min-height:44px;background:#55d5fa;color:#062539;font-weight:bold}.pi-model .pi-help{margin:0}.pi-body.pi-report{grid-template-columns:minmax(0,1fr);max-width:780px;margin:auto}.pi-status{overflow-wrap:anywhere}';
   function showModel(project,report=false){
@@ -176,6 +184,7 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     imageUrl='';rectangles=[];clearPreview();
   }
   function reset() {
+    drawnDraft=null;openDraft.hidden=true;
     releaseSource();activeFile=null;savedExample=null;openExample.hidden=true;rows=[];notes=[];rowsArea.replaceChildren();evidenceList.replaceChildren();pagePicker.replaceChildren();
     file.parentElement.hidden=false;changeFile.hidden=true;
     modelInfo.hidden=true;body.classList.remove('pi-report');calibrate.hidden=false;
@@ -299,7 +308,15 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
               }else{
                 recovered=await analyzeBlueprint(loaded,input.name,{signal:controller.signal,onProgress:msg=>setProgress(msg,token)});
                 if(!alive())return;
-                if(mode==='review'){
+                if(mode==='review'&&recovered.ready?.network){
+                  matched=true;drawnDraft=recovered.ready;
+                  modelTitle.textContent=drawnDraft.name;
+                  modelCounts.textContent=drawnDraft.notes[0]+' · '+drawnDraft.notes[2];
+                  modelHelp.textContent='This multi-pitch layout starts a new project. Edit the surfaces in 3D. Undo restores your current project.';
+                  modelInfo.hidden=false;openDraft.hidden=false;calibrate.hidden=true;
+                  listNotes(drawnDraft.notes);
+                  summary=drawnDraft.notes[1];
+                }else if(mode==='review'){
                   recovered.newProject=false;
                   if(recovered.ready)recovered.notes=recovered.notes.filter(note=>!note.startsWith('Automatic draft ·')&&!note.startsWith('Draft defaults'));
                 }
@@ -307,7 +324,10 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
                   try{
                     onBuild(recovered.ready);
                     dialog.close('built');return;
-                  }catch(error){recovered.reason='Check the drawing before building. '+error.message;}
+                  }catch(error){
+                    if(recovered.ready.network)throw error;
+                    recovered.reason='Check the drawing before building. '+error.message;
+                  }
                 }
               }
             }
@@ -508,7 +528,7 @@ export function setupPlanImport({onBuild,canStart,toast,findReviewed,routeFile,o
     if(built){
       document.querySelector('#threeView')?.focus({preventScroll:true});
       document.querySelector('.workspace')?.scrollIntoView({block:'nearest'});
-    }else openButton.focus({preventScroll:true});
+    }
   });
   reset();modeHelp(mode);
   return {

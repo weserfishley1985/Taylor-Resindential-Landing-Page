@@ -14,11 +14,28 @@ function porchCorners(points) {
   return points.filter((_, i) => turns[i] > tolerance);
 }
 
+export function coversStation(points,x,y) {
+  let inside=false;
+  for(let j=points.length-1,i=0;i<points.length;j=i++){
+    const a=points[j],b=points[i];
+    if(Math.abs((x-a.x)*(b.y-a.y)-(y-a.y)*(b.x-a.x))<1e-6 &&
+       (x-a.x)*(x-b.x)+(y-a.y)*(y-b.y)<1e-6)return true;
+    if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)inside=!inside;
+  }
+  return inside;
+}
+
 // These are visual supports, separate from the siding, trim and panel takeoffs.
 // Each point is in local metres with z measured up from the ground.
 export function porchPostSides(face, data) {
   if (!face.posts?.length) return [];
-  const corners = porchCorners(data.points);
+  const bounds=face.postBasis==='bounds';
+  let corners = porchCorners(data.points);
+  if(bounds){
+    const xs=data.points.map(p=>p.x),ys=data.points.map(p=>p.y);
+    const l=Math.min(...xs),r=Math.max(...xs),t=Math.max(...ys),b=Math.min(...ys);
+    corners=[{x:l,y:b},{x:r,y:b},{x:r,y:t},{x:l,y:t}];
+  }
   if (corners.length !== 4) return [];
   const [sw, se, ne, nw] = corners;
   const span = distance(sw, se);
@@ -29,6 +46,7 @@ export function porchPostSides(face, data) {
     const center = key => (1 - v) * ((1 - u) * sw[key] + u * se[key]) +
       v * ((1 - u) * nw[key] + u * ne[key]);
     const x = center('x'), y = center('y'), half = size * FT / 24;
+    if(bounds&&!coversStation(data.points,x,y))continue;
     const base = [[-1,-1], [1,-1], [1,1], [-1,1]].map(([a,b]) => ({
       x:x + half * (a * dx - b * dy), y:y + half * (a * dy + b * dx), z:0
     }));

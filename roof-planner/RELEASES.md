@@ -1,5 +1,15 @@
 # Release record
 
+## Stepped walls and intersecting roof planes — December 18, 2026
+
+R3. Project format 12 adds a stepped wall profile option and an explicit bounding-box reference for supports on irregular roof planes. Project files from versions 2–11 retain the prior measurement and support conventions. The portable PDF reader also accepts version 11 attachments. Roll back the roof-planner subtree to f838c00279f449fd04fb12c607e3e9accf73c216. Preserve any version 12 saves before rollback. Older builds cannot open them.
+
+Both planners accept PDF sets of up to 250 pages, with the existing file size and resource bounds. **Build from PDF** traces exterior framing, aligns the roof underlay to multiple wall stations, matches individual pitch arrows to closed contours, and checks heights from datum labels and shared sloped edges. Separate low roofs and supports are estimates. Framing gaps, schedules and elevation tags can place upper and lower openings. Where an adjoining roof rake meets a higher recessed wall, the draft includes provisional gable infill strips and their sloped bottom cuts.
+
+PASS locally on the release candidate. 36 Node suites cover existing calculations and new geometry, ambiguous or missing evidence, transforms, post rendering, slope cuts and versioned saves. Browser tests built a previously unseen multi-pitch plan set in desktop, touch-width and full shared modes with no external file requests. The generated project and full report reopened with matching roof and wall panel quantities. Undo, existing original drawings, saved models, earlier reports and synthetic new drawings were checked separately. Hosted verification is tracked separately.
+
+The model is a scaled exterior estimate. Check any unmarked returns, junctions, gable infill, porch fascia, opening sills, other cladding materials and roof-edge labels. Supports are visual only. No change to the existing shared project, stored plans or access mechanism.
+
 ## Build from PDF — December 18, 2026
 
 R3. Format 11 is unchanged. Roll back the roof-planner subtree to a6e65098af859d65e49d1c242559cfce43829d5d. Both pages use the same implementation. The original encrypted project and PDF are unchanged.

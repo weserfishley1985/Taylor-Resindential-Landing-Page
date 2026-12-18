@@ -27,7 +27,27 @@ function roofWallProfile(wall, faces) {
   const left=xs[i-1],right=xs[i],mid=(left+right)/2;
   const hits=[...new Set(spans.filter(s=>mid>s.lo&&mid<s.hi).map(s=>s.face))];
   let topLeft=wall.height,topRight=wall.height;
-  if(hits.length&&hits.every(f=>Math.abs(f.height(pt(left))-hits[0].height(pt(left)))<1e-5&&Math.abs(f.height(pt(right))-hits[0].height(pt(right)))<1e-5)){
+  if(wall.stepped&&hits.length&&hits.length<=6){
+   // Overlapping eaves on offset gables terminate a wall at the lower roof.
+   // Split at true crossings rather than bridging two different roof lines.
+   const cuts=[left,right];
+   for(let h=0;h<hits.length;h++)for(let j=0;j<h;j++){
+    const delta=x=>hits[h].height(pt(x))-hits[j].height(pt(x));
+    const a=delta(left),b=delta(right);
+    if(a*b<0)cuts.push(left+(right-left)*a/(a-b));
+   }
+   cuts.sort((a,b)=>a-b);
+   const z=x=>Math.min(...hits.map(f=>f.height(pt(x))))/FT;
+   for(let j=1;j<cuts.length;j++){
+    const l=cuts[j-1],r=cuts[j];
+    if(r-l<=eps)continue;
+    const topLeft=z(l),topRight=z(r);
+    if(segments.length&&Math.abs(topLeft-segments.at(-1).topRight)>1/12)needsReview=true;
+    if(hits.some(f=>f.height(pt(l))/FT>topLeft+1/12||f.height(pt(r))/FT>topRight+1/12))needsReview=true;
+    segments.push({left:l,right:r,topLeft,topRight});
+   }
+   continue;
+  }else if(hits.length&&hits.every(f=>Math.abs(f.height(pt(left))-hits[0].height(pt(left)))<1e-5&&Math.abs(f.height(pt(right))-hits[0].height(pt(right)))<1e-5)){
    topLeft=hits[0].height(pt(left))/FT;topRight=hits[0].height(pt(right))/FT;
   }else needsReview=true;
   if(segments.length&&Math.abs(topLeft-segments.at(-1).topRight)>.001)needsReview=true;
@@ -53,7 +73,7 @@ export function getWalls(state){
   for(let edge=0;edge<footprint.length;edge++){
    const wallName=rectangle?elevations[edge]+' wall':'wall '+(edge+1);
    walls.push({id:`${part.id||'building-'+i}:${edge}`,name:`${part.name||'Main house'} / ${wallName}`,
-    a:footprint[edge],b:footprint[(edge+1)%footprint.length],height:part.wallHeight,roofs});
+    a:footprint[edge],b:footprint[(edge+1)%footprint.length],height:part.wallHeight,roofs,...(part.stepped?{stepped:true}:{})});
   }
  }
  walls.push(...(state.walls||[]));
@@ -63,6 +83,56 @@ export function getWalls(state){
   if(roofs&&result.widthFeet>0)result.profile=roofWallProfile(result,roofs);
   return result;
  });
+}
+// A shorter gable can terminate against the upper part of a recessed
+// exterior wall. Continue that wall only where a rising rake actually meets
+// the upper roof. The lower roof provides the sloped bottom of the siding.
+export function gableInfills(state){
+ const returns=[];
+ for(const part of state.building?.parts||[]){
+  if(!part.stepped||!part.roofFaceIds?.length)continue;
+  const faces=state.faces.filter(f=>part.roofFaceIds.includes(f.id));
+  if(faces.reduce((n,f)=>n+f.points.length,0)>1000||part.footprint.length>72)continue;
+  const data=faces.map(face=>planeData(face,state.origin));
+  const points=part.footprint.map(p=>project(p,state.origin));
+  const n=points.length;
+  for(let i=0;i<n;i++){
+   const before=points[(i+n-1)%n],a=points[i],after=points[(i+1)%n];
+   if((a.x-before.x)*(after.y-a.y)-(a.y-before.y)*(after.x-a.x)>=0)continue;
+   for(const prior of [before,after]){
+    const d=distance(a,prior),dx=(a.x-prior.x)/d,dy=(a.y-prior.y)/d;
+    const along=p=>((p.x-a.x)*dx+(p.y-a.y)*dy)/FT;
+    const side=p=>((p.y-a.y)*dx-(p.x-a.x)*dy)/FT;
+    const point=x=>({x:a.x+x*dx*FT,y:a.y+x*dy*FT});
+    const matches=[];
+    for(const [j,lower] of data.entries()){
+     const ps=lower.points;
+     for(let k=0;k<ps.length;k++){
+      const p=ps[k],q=ps[(k+1)%ps.length];
+      if(faces[j].edges[k]!=='Rake'||Math.max(Math.abs(side(p)),Math.abs(side(q)))>2/12)continue;
+      const w=Math.max(along(p),along(q));
+      if(w<1||Math.min(along(p),along(q))>.04)continue;
+      const bottom=x=>lower.height(point(x))/FT;
+      if(bottom(w)<=bottom(0)+.25)continue;
+      const row={a,b:point(w),widthFeet:w,height:part.wallHeight,stepped:true,openings:[],infill:true,
+       id:part.id+':infill-'+i+(prior===before?'a':'b'),name:part.name+' / Gable infill '+(returns.length+1)};
+      const profile=roofWallProfile(row,data.filter(f=>f!==lower));
+      const seg=profile.segments;
+      if(!seg.length||profile.needsReview||seg[0].topLeft-bottom(0)<.5||
+         Math.abs(seg.at(-1).topRight-bottom(w))>2/12)continue;
+      if(seg.some(s=>s.topLeft<bottom(s.left)-.05||s.topRight<bottom(s.right)-.05))continue;
+      row.profile={segments:seg,needsReview:true};
+      row.baseHeight=bottom(0);
+      row.baseSlope=(bottom(w)-row.baseHeight)/w;
+      row.outward=prior===before?1:-1;
+      matches.push(row);
+     }
+    }
+    if(matches.length===1)returns.push(matches[0]);
+   }
+  }
+ }
+ return returns;
 }
 function wallSpans(wall){
  return wall.profile?.segments||[{left:0,right:wall.widthFeet,topLeft:wall.height,topRight:wall.height}];
@@ -135,7 +205,8 @@ export function wallCells(wall,start=0,end=wall.widthFeet){
   for(let i=1;i<xs.length;i++){
    const left=xs[i-1],right=xs[i],mid=(left+right)/2;
    const h0=topAt(seg,left),h1=topAt(seg,right);
-   let bottomLeft=0,bottomRight=0;
+   let bottomLeft=wall.infill?wall.baseHeight+left*wall.baseSlope:0;
+   let bottomRight=wall.infill?wall.baseHeight+right*wall.baseSlope:0;
    const add=cap=>{
     const topLeft=Math.max(bottomLeft,Math.min(h0,cap)),topRight=Math.max(bottomRight,Math.min(h1,cap));
     if(Math.max(topLeft-bottomLeft,topRight-bottomRight)<=1e-8)return;
